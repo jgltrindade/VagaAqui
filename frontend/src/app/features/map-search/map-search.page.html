@@ -115,7 +115,9 @@
               <va-job-card
                 [job]="job"
                 [selected]="store.selectedJobId() === job.id"
+                linkMode="panel"
                 (select)="selectFromList($event)"
+                (open)="openJob($event)"
                 tabindex="0"
               />
             </li>
@@ -141,9 +143,14 @@
       [selectedJobId]="store.selectedJobId()"
       [selectionSource]="store.selectionSource()"
       [searchVersion]="store.searchVersion()"
+      [leftInset]="mapInset()"
       (pointPick)="onMapPick($event)"
       (jobSelect)="selectFromMap($event)"
+      (jobOpen)="openJob($event)"
     />
+    @if (openedJobId(); as jobId) {
+      <va-job-panel class="job-panel" [jobId]="jobId" (close)="closePanel()" />
+    }
     @if (store.loading()) {
       <div class="map-loading" role="status"><mat-progress-spinner mode="indeterminate" diameter="28" /></div>
     }

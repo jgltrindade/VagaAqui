@@ -18,11 +18,15 @@ import { GeocodingService } from '../../core/services/geocoding.service';
 import { GeolocationService } from '../../core/services/geolocation.service';
 import { JobCard } from '../../shared/components/job-card/job-card';
 import { JobFilters } from '../../shared/components/job-filters/job-filters';
+import { JobPanel } from './job-panel/job-panel';
 import { MapSearchStore } from './map-search.store';
 import { ResultsMap } from './results-map/results-map';
 import { activeFilterCount, stateFromParams, stateToParams } from './search-params';
 
 type MobileView = 'list' | 'map';
+
+/** Largura do painel da vaga sobre o mapa (px), incluindo a margem. Mantida em sincronia com o SCSS. */
+export const JOB_PANEL_INSET = 440 + 12;
 
 /**
  * Busca geográfica (funcionalidade principal). O ponto de referência vem de um endereço
@@ -45,6 +49,7 @@ type MobileView = 'list' | 'map';
     MatTooltipModule,
     JobCard,
     JobFilters,
+    JobPanel,
     ResultsMap,
   ],
   templateUrl: './map-search.page.html',
@@ -68,6 +73,9 @@ export class MapSearchPage implements OnInit {
   protected readonly placeMessage = signal<string | null>(null);
   protected readonly view = signal<MobileView>('list');
   protected readonly filtersCount = computed(() => activeFilterCount(this.store.filters()));
+  /** Vaga aberta no painel ao lado da lista (sobre o mapa). */
+  protected readonly openedJobId = signal<number | null>(null);
+  protected readonly mapInset = computed(() => (this.openedJobId() !== null ? JOB_PANEL_INSET : 0));
 
   /** Resultados por endereço já consultados nesta sessão (evita repetir a geocodificação). */
   private readonly addressCache = new Map<string, GeocodingResult[]>();
@@ -85,7 +93,10 @@ export class MapSearchPage implements OnInit {
 
     // Mantém a URL em sincronia com o estado (links compartilháveis e "voltar" do navegador).
     effect(() => {
-      const params = stateToParams({ reference: this.store.reference(), radiusKm: this.store.radiusKm(), filters: this.store.filters() });
+      const params = {
+        ...stateToParams({ reference: this.store.reference(), radiusKm: this.store.radiusKm(), filters: this.store.filters() }),
+        vaga: this.openedJobId(),
+      };
       untracked(() => void this.router.navigate([], { relativeTo: this.route, queryParams: params, replaceUrl: true }));
     });
 
@@ -108,6 +119,10 @@ export class MapSearchPage implements OnInit {
     this.store.radiusKm.set(state.radiusKm);
     this.store.filters.set(state.filters);
     this.keywordControl.setValue(state.filters.keyword ?? '', { emitEvent: false });
+    const openedJob = Number(params['vaga']);
+    if (Number.isInteger(openedJob) && openedJob > 0) {
+      this.openedJobId.set(openedJob);
+    }
 
     if (state.reference) {
       this.addressControl.setValue(state.reference.label);
@@ -192,6 +207,19 @@ export class MapSearchPage implements OnInit {
 
   protected selectFromList(jobId: number): void {
     this.store.select(jobId, 'list');
+  }
+
+  /** Abre a vaga no painel sobre o mapa e destaca o marcador correspondente. */
+  protected openJob(jobId: number): void {
+    this.openedJobId.set(jobId);
+    this.store.select(jobId, 'list');
+  }
+
+  /** Fecha o painel e devolve o foco ao card da vaga (navegação por teclado). */
+  protected closePanel(): void {
+    const id = this.openedJobId();
+    this.openedJobId.set(null);
+    this.host.nativeElement.querySelector<HTMLElement>(`va-job-card[data-job-id="${id}"] h3 a`)?.focus();
   }
 
   protected selectFromMap(jobId: number): void {

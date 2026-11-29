@@ -254,12 +254,19 @@ mat-form-field {
     height: calc(100dvh - var(--va-header-height));
   }
 
-  .search[data-view='list'] .search__map,
-  .search[data-view='map'] .results {
+  [data-view='list'] .search__map,
+  [data-view='map'] .results {
     display: none;
   }
 
-  .search[data-view='map'] .search__panel {
+  // O painel da vaga (tela cheia, fixo) fica dentro do mapa: na visão "Lista", o mapa continua no layout sem altura.
+  [data-view='list'] .search__map:has(va-job-panel) {
+    display: block;
+    height: 0;
+    overflow: hidden;
+  }
+
+  [data-view='map'] .search__panel {
     // No modo mapa, mantém apenas os controles de busca acima do mapa.
     position: relative;
   }

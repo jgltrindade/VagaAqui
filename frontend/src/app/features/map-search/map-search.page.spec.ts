@@ -10,6 +10,7 @@ import { JobService } from '../../core/services/job.service';
 import { MapSearchPage, distinctPlaces, shortLabel } from './map-search.page';
 import { LocationGroup } from './map-search.store';
 import { summary } from './map-search.store.spec';
+import { JobPanel } from './job-panel/job-panel';
 import { ResultsMap } from './results-map/results-map';
 import { stateFromParams, stateToParams } from './search-params';
 
@@ -22,8 +23,17 @@ class ResultsMapStub {
   readonly selectedJobId = input<number | null>(null);
   readonly selectionSource = input<string | null>(null);
   readonly searchVersion = input(0);
+  readonly leftInset = input(0);
   readonly pointPick = output<GeoPoint>();
   readonly jobSelect = output<number>();
+  readonly jobOpen = output<number>();
+}
+
+/** Substitui o painel da vaga (que carrega os detalhes pela API). */
+@Component({ selector: 'va-job-panel', template: '' })
+class JobPanelStub {
+  readonly jobId = input.required<number>();
+  readonly close = output<void>();
 }
 
 describe('MapSearchPage', () => {
@@ -47,7 +57,7 @@ describe('MapSearchPage', () => {
         { provide: JobService, useValue: { getCategories: () => of([]) } },
       ],
     })
-      .overrideComponent(MapSearchPage, { remove: { imports: [ResultsMap] }, add: { imports: [ResultsMapStub] } })
+      .overrideComponent(MapSearchPage, { remove: { imports: [ResultsMap, JobPanel] }, add: { imports: [ResultsMapStub, JobPanelStub] } })
       .compileComponents();
     vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     fixture = TestBed.createComponent(MapSearchPage);
@@ -56,6 +66,8 @@ describe('MapSearchPage', () => {
 
   const el = () => fixture.nativeElement as HTMLElement;
   const map = () => fixture.debugElement.query((d) => d.componentInstance instanceof ResultsMapStub).componentInstance as ResultsMapStub;
+  const panel = () => fixture.debugElement.query((d) => d.componentInstance instanceof JobPanelStub)?.componentInstance as JobPanelStub | undefined;
+  const lastQueryParams = () => (vi.mocked(TestBed.inject(Router).navigate).mock.lastCall![1] as { queryParams: Record<string, unknown> }).queryParams;
   const cards = () => [...el().querySelectorAll<HTMLElement>('va-job-card')];
   const typeAddress = async (value: string) => {
     const input = el().querySelector<HTMLInputElement>('.address input')!;
@@ -95,6 +107,51 @@ describe('MapSearchPage', () => {
     await fixture.whenStable();
     expect(cards()[2].classList).toContain('is-selected');
     expect(map().selectionSource()).toBe('map');
+  });
+
+  it('opens the job in the side panel from the card title without navigating', async () => {
+    await render({ lat: '-27.59', lng: '-48.54' });
+
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+    cards()[1].querySelector('h3 a')!.dispatchEvent(click);
+    await fixture.whenStable();
+
+    expect(click.defaultPrevented).toBe(true);
+    expect(panel()?.jobId()).toBe(2);
+    expect(map().leftInset()).toBeGreaterThan(0);
+    expect(map().selectedJobId()).toBe(2);
+    expect(lastQueryParams()['vaga']).toBe(2);
+  });
+
+  it('keeps the regular link behavior for Ctrl+click on the card title', async () => {
+    await render({ lat: '-27.59', lng: '-48.54' });
+
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ctrlKey: true });
+    cards()[0].querySelector('h3 a')!.dispatchEvent(click);
+    await fixture.whenStable();
+
+    expect(panel()).toBeUndefined();
+  });
+
+  it('opens the panel from a map popup and closes it returning focus to the card', async () => {
+    await render({ lat: '-27.59', lng: '-48.54' });
+
+    map().jobOpen.emit(3);
+    await fixture.whenStable();
+    expect(panel()?.jobId()).toBe(3);
+
+    panel()!.close.emit();
+    await fixture.whenStable();
+    expect(panel()).toBeUndefined();
+    expect(map().leftInset()).toBe(0);
+    expect(document.activeElement).toBe(cards()[2].querySelector('h3 a'));
+    expect(lastQueryParams()['vaga']).toBeNull();
+  });
+
+  it('restores the opened job from the URL', async () => {
+    await render({ lat: '-27.59', lng: '-48.54', vaga: '2' });
+
+    expect(panel()?.jobId()).toBe(2);
   });
 
   it('clicking the map sets a new reference point and searches again', async () => {

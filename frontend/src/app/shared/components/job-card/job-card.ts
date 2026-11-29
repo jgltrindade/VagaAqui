@@ -19,7 +19,14 @@ import { DistancePipe, RelativeDatePipe, SalaryPipe } from '../../pipes/format.p
       <div class="card__top">
         <div class="card__icon" aria-hidden="true"><mat-icon>{{ job().categoryIcon }}</mat-icon></div>
         <div class="card__heading">
-          <h3><a [routerLink]="['/vagas', job().id]" (click)="$event.stopPropagation()">{{ job().title }}</a></h3>
+          <h3>
+            @if (linkMode() === 'panel') {
+              <!-- href simples: o RouterLink navegaria mesmo com preventDefault. -->
+              <a [href]="'/vagas/' + job().id" (click)="onTitleClick($event)">{{ job().title }}</a>
+            } @else {
+              <a [routerLink]="['/vagas', job().id]" (click)="$event.stopPropagation()">{{ job().title }}</a>
+            }
+          </h3>
           <p class="card__company">{{ job().companyName }}</p>
         </div>
         @if (job().distanceKm !== null) {
@@ -73,7 +80,22 @@ import { DistancePipe, RelativeDatePipe, SalaryPipe } from '../../pipes/format.p
 export class JobCard {
   readonly job = input.required<JobSummary>();
   readonly selected = input(false);
+  /**
+   * `navigate`: o título leva à página da vaga. `panel`: o título emite `open` (a busca por mapa abre o
+   * painel lateral). Ctrl/Cmd/Shift + clique e o botão do meio continuam abrindo a página em nova aba.
+   */
+  readonly linkMode = input<'navigate' | 'panel'>('navigate');
   readonly select = output<number>();
+  readonly open = output<number>();
+
+  protected onTitleClick(event: MouseEvent): void {
+    event.stopPropagation();
+    const plainClick = event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+    if (plainClick) {
+      event.preventDefault();
+      this.open.emit(this.job().id);
+    }
+  }
 
   readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly contract = computed(() => CONTRACT_TYPE_LABELS[this.job().contractType]);

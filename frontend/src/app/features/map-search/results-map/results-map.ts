@@ -5,13 +5,11 @@ import {
   OnDestroy,
   afterNextRender,
   effect,
-  inject,
   input,
   output,
   untracked,
   viewChild,
 } from '@angular/core';
-import { Router } from '@angular/router';
 import * as L from 'leaflet';
 import { GeoPoint } from '../../../core/models/company.model';
 import { ReferencePoint } from '../../../core/models/search.model';
@@ -47,11 +45,14 @@ export class ResultsMap implements OnDestroy {
   readonly selectionSource = input<SelectionSource | null>(null);
   /** Muda a cada nova busca: reenquadra o mapa no círculo do raio. */
   readonly searchVersion = input(0);
+  /** Largura (px) coberta à esquerda pelo painel da vaga: centralizações e enquadramentos a descontam. */
+  readonly leftInset = input(0);
 
   readonly pointPick = output<GeoPoint>();
   readonly jobSelect = output<number>();
+  /** Link de uma vaga clicado no popup (abre o painel de detalhes). */
+  readonly jobOpen = output<number>();
 
-  private readonly router = inject(Router);
   private readonly mapElement = viewChild.required<ElementRef<HTMLDivElement>>('mapElement');
   private map?: L.Map;
   private referenceMarker?: L.Marker;
@@ -93,21 +94,27 @@ export class ResultsMap implements OnDestroy {
 
   private initMap(): void {
     const start = this.reference() ?? DEFAULT_CENTER;
-    this.map = L.map(this.mapElement().nativeElement).setView([start.latitude, start.longitude], 12);
+    // Zoom no canto direito: o canto esquerdo é ocupado pelo painel da vaga quando aberto.
+    this.map = L.map(this.mapElement().nativeElement, { zoomControl: false }).setView([start.latitude, start.longitude], 12);
+    L.control.zoom({ position: 'topright', zoomInTitle: 'Aproximar', zoomOutTitle: 'Afastar' }).addTo(this.map);
     addOsmTiles(this.map);
     this.markersLayer.addTo(this.map);
     this.map.on('click', (e: L.LeafletMouseEvent) =>
       this.pointPick.emit({ latitude: round(e.latlng.lat), longitude: round(e.latlng.lng) }),
     );
-    // Links dos popups: navegação interna do Angular (sem recarregar a página).
+    // Links dos popups abrem o painel da vaga. Com Ctrl/Cmd/Shift ou botão do meio, o link abre a página em nova aba.
     this.map.on('popupopen', (e: L.PopupEvent) => {
       e.popup
         .getElement()
         ?.querySelectorAll<HTMLAnchorElement>('a[data-job-id]')
         .forEach((link) =>
           L.DomEvent.on(link, 'click', (event) => {
+            const mouse = event as MouseEvent;
+            if (mouse.button !== 0 || mouse.ctrlKey || mouse.metaKey || mouse.shiftKey || mouse.altKey) {
+              return;
+            }
             L.DomEvent.preventDefault(event);
-            void this.router.navigate(['/vagas', link.dataset['jobId']]);
+            this.jobOpen.emit(Number(link.dataset['jobId']));
           }),
         );
     });
@@ -179,8 +186,21 @@ export class ResultsMap implements OnDestroy {
   private fitToRadius(): void {
     this.pendingFit = false;
     if (this.map && this.circle) {
-      this.map.fitBounds(this.circle.getBounds(), { padding: [24, 24] });
+      // A área coberta pelo painel da vaga (à esquerda) não conta como espaço visível.
+      this.map.fitBounds(this.circle.getBounds(), { paddingTopLeft: [this.leftInset() + 24, 24], paddingBottomRight: [24, 24] });
     }
+  }
+
+  /**
+   * Centro do mapa que deixa o ponto no meio da área visível (à direita do painel da vaga, quando aberto).
+   */
+  private visibleCenterFor(target: L.LatLng, zoom: number): L.LatLng {
+    const inset = this.leftInset();
+    if (!this.map || inset <= 0) {
+      return target;
+    }
+    const point = this.map.project(target, zoom).subtract([inset / 2, 0]);
+    return this.map.unproject(point, zoom);
   }
 
   private isVisible(): boolean {
@@ -195,7 +215,8 @@ export class ResultsMap implements OnDestroy {
       marker.setIcon(pinIcon(selected ? 'selected' : 'primary', count > 1 ? String(count) : undefined));
       marker.setZIndexOffset(selected ? 500 : 0);
       if (selected && focus && this.map) {
-        this.map.flyTo(marker.getLatLng(), Math.max(this.map.getZoom(), 15), { duration: 0.6 });
+        const zoom = Math.max(this.map.getZoom(), 15);
+        this.map.flyTo(this.visibleCenterFor(marker.getLatLng(), zoom), zoom, { duration: 0.6 });
         marker.openPopup();
       }
     }
