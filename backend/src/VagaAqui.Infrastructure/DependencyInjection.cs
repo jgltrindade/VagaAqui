@@ -2,10 +2,16 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
+using VagaAqui.Application.Files;
+using VagaAqui.Application.Geocoding;
 using VagaAqui.Application.Interfaces;
 using VagaAqui.Infrastructure.Data;
+using VagaAqui.Infrastructure.Data.Seed;
 using VagaAqui.Infrastructure.Email;
+using VagaAqui.Infrastructure.Geocoding;
 using VagaAqui.Infrastructure.Security;
+using VagaAqui.Infrastructure.Storage;
 
 namespace VagaAqui.Infrastructure;
 
@@ -42,6 +48,25 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
         services.AddSingleton<ITokenService, JwtTokenService>();
+
+        // Arquivos (currículos e logotipos)
+        services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.SectionName));
+        services.AddSingleton<IFileStorage, LocalFileStorage>();
+
+        // Geocodificação (Nominatim): User-Agent identificado e fila global de 1 req/s.
+        services.Configure<NominatimOptions>(configuration.GetSection(NominatimOptions.SectionName));
+        services.AddSingleton<NominatimThrottle>();
+        services.AddHttpClient<IGeocodingProvider, NominatimGeocodingProvider>((sp, client) =>
+        {
+            var nominatim = sp.GetRequiredService<IOptions<NominatimOptions>>().Value;
+            client.BaseAddress = new Uri(nominatim.BaseUrl);
+            client.Timeout = TimeSpan.FromSeconds(nominatim.TimeoutSeconds);
+            var contact = string.IsNullOrWhiteSpace(nominatim.Contact) ? "projeto de portfolio" : nominatim.Contact.Trim();
+            client.DefaultRequestHeaders.UserAgent.ParseAdd($"VagaAqui/1.0 (+{contact})");
+            client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("pt-BR");
+        });
+
+        services.AddScoped<DevelopmentDataSeeder>();
 
         // E-mail
         var smtpSection = configuration.GetSection(SmtpOptions.SectionName);

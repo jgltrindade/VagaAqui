@@ -1,7 +1,7 @@
 # VagaAqui — Planejamento técnico (ETAPA 1)
 
 **Data:** 28/11/2026
-**Status:** aprovado em 28/11/2026, com as propostas 7.1 a 7.4 aceitas. Etapas 2 e 3 concluídas; próxima: Etapa 4 (empresas, estabelecimentos e vagas).
+**Status:** aprovado em 28/11/2026, com as propostas 7.1 a 7.4 aceitas. Etapas 2, 3 e 4 concluídas; próxima: Etapa 5 (busca geográfica).
 **Referência principal:** `docs/DOCUMENTACAO.md`
 
 ---
@@ -355,3 +355,14 @@ Chat, IA, recomendações, pagamentos, assinaturas, avaliações, transporte pú
 | 3 | Sem revogação de JWT no MVP: o logout descarta o token no cliente e a redefinição de senha não invalida tokens já emitidos (validade de 60 min) | Mantém a API stateless. Evolução possível: `SecurityStamp` no usuário validado a cada requisição |
 | 3 | Sessão no `localStorage`, com o token enviado apenas a URLs da própria API e encerramento automático na expiração ou em respostas 401 | Simplicidade no SPA. O risco de XSS é mitigado pelo escape padrão do Angular e pela ausência de HTML dinâmico |
 | 3 | `returnUrl` aceito apenas para caminhos internos (`/…`, nunca `//…`) | Evita *open redirect* após o login |
+| 4 | Regras da vaga no domínio (`Job.ChangeStatus`, `EnsureCanBePublished`, `IsPubliclyVisible`) | Regras centrais testáveis sem banco e usadas por todos os fluxos |
+| 4 | Datas de negócio no fuso `America/Sao_Paulo` (`BrazilTime`) | Prazo e expiração não podem depender do fuso do servidor. Um teste pegou exatamente essa diferença entre UTC e Brasília |
+| 4 | Geocodificação em duas camadas: `NominatimGeocodingProvider` (HTTP, fila global de 1 req/s, User-Agent) e `CachedGeocodingService` (cache em memória e no banco, 90 dias) | Separa a política de uso do serviço público da lógica de cache. Os testes substituem só o provider |
+| 4 | Endereço estruturado com tentativas cada vez menos específicas (com CEP → sem CEP → sem número) e confirmação manual no mapa | O Nominatim é impreciso para números e CEPs no Brasil (risco R3) |
+| 4 | Endpoint extra `POST /api/geocoding/address` (somente empresas) | O frontend localiza o endereço antes de salvar, sem chamar o Nominatim diretamente |
+| 4 | Arquivos validados pela assinatura binária (`%PDF-`, PNG, JPEG, WebP), nome GUID, `X-Content-Type-Options: nosniff` | Extensão e Content-Type podem ser falsificados; evita execução de conteúdo enviado |
+| 4 | Currículos antigos são apagados ao substituir, **exceto** os vinculados a candidaturas | A empresa continua vendo o currículo enviado na candidatura (Etapa 6) |
+| 4 | Perfil do candidato atualizado em uma única requisição (`PUT /api/candidates/me`), com as listas substituindo as anteriores | Menos endpoints e operação atômica. Habilidades reaproveitadas por nome normalizado |
+| 4 | Mapa com Leaflet sem wrapper e marcadores em SVG (`divIcon`) | Evita dependência extra e o problema conhecido dos caminhos de ícones do Leaflet em bundlers |
+| 4 | Orçamento do bundle inicial ajustado para 700 kB (aviso) | Angular Material e CDK no cabeçalho e nas notificações somam ~230 kB, necessários em toda página. Transferência real: ~133 kB |
+| 4 | Seed com coordenadas fixas e domínio `.test` | Não consome a cota do Nominatim e não usa e-mails que possam existir |

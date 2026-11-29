@@ -39,28 +39,14 @@ export const routes: Routes = [
   {
     path: 'candidato',
     canActivate: [roleGuard('Candidate')],
-    children: [
-      {
-        path: '',
-        title: 'Meu painel · VagaAqui',
-        loadComponent: () =>
-          import('./features/candidate/dashboard/candidate-dashboard.page').then((m) => m.CandidateDashboardPage),
-      },
-    ],
+    loadChildren: () => import('./features/candidate/candidate.routes').then((m) => m.CANDIDATE_ROUTES),
   },
 
   // Área da empresa
   {
     path: 'empresa',
     canActivate: [roleGuard('Company')],
-    children: [
-      {
-        path: '',
-        title: 'Painel da empresa · VagaAqui',
-        loadComponent: () =>
-          import('./features/company/dashboard/company-dashboard.page').then((m) => m.CompanyDashboardPage),
-      },
-    ],
+    loadChildren: () => import('./features/company/company.routes').then((m) => m.COMPANY_ROUTES),
   },
 
   {

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using VagaAqui.Application.Geocoding;
 using VagaAqui.Application.Interfaces;
 using VagaAqui.Infrastructure.Data;
 
@@ -37,8 +38,16 @@ public sealed class VagaAquiApiFactory : WebApplicationFactory<Program>, IAsyncL
     /// <summary>E-mails "enviados" pela API durante os testes.</summary>
     public FakeEmailSender Emails { get; } = new();
 
+    /// <summary>Geocodificação simulada (nenhuma chamada ao Nominatim nos testes).</summary>
+    public FakeGeocodingProvider Geocoding { get; } = new();
+
+    /// <summary>Pasta temporária para currículos e logotipos, apagada ao final.</summary>
+    public string StorageRoot { get; } = Path.Combine(Path.GetTempPath(), $"vagaaqui-tests-{Guid.NewGuid():N}");
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        builder.UseSetting("Storage:RootPath", StorageRoot);
+        builder.UseSetting("RateLimiting:GeocodingPermitLimit", "10000");
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Default", ConnectionString ?? "server=unconfigured;database=vagaaqui_test");
         builder.UseSetting("Cors:AllowedOrigins:0", "http://localhost:4200");
@@ -54,7 +63,18 @@ public sealed class VagaAquiApiFactory : WebApplicationFactory<Program>, IAsyncL
         {
             services.RemoveAll<IEmailSender>();
             services.AddSingleton<IEmailSender>(Emails);
+            services.RemoveAll<IGeocodingProvider>();
+            services.AddSingleton<IGeocodingProvider>(Geocoding);
         });
+    }
+
+    public override async ValueTask DisposeAsync()
+    {
+        await base.DisposeAsync();
+        if (Directory.Exists(StorageRoot))
+        {
+            Directory.Delete(StorageRoot, recursive: true);
+        }
     }
 
     public async ValueTask InitializeAsync()

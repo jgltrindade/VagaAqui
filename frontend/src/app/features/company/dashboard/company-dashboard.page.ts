@@ -2,61 +2,113 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { loadResource } from '../../../shared/components/load-state/load-state';
 import { CompanyService } from '../company.service';
 
-/** Painel da empresa (versão inicial: dados da conta). Estabelecimentos e vagas entram na Etapa 4. */
+/** Painel da empresa: indicadores de vagas e candidaturas (RF11) e próximos passos. */
 @Component({
   selector: 'va-company-dashboard-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, MatProgressSpinnerModule],
+  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
   template: `
-    <div class="va-container">
-      @if (company.loading()) {
-        <div class="state" role="status"><mat-progress-spinner mode="indeterminate" diameter="40" /> Carregando seu painel…</div>
-      } @else if (company.error(); as error) {
-        <div class="state" role="alert">
-          <mat-icon>cloud_off</mat-icon>
-          <p>{{ error }}</p>
-          <button mat-stroked-button type="button" (click)="company.reload()">Tentar novamente</button>
+    @if (data.loading()) {
+      <div class="state" role="status"><mat-progress-spinner mode="indeterminate" diameter="40" /> Carregando seu painel…</div>
+    } @else if (data.error(); as error) {
+      <div class="state" role="alert">
+        <mat-icon>cloud_off</mat-icon>
+        <p>{{ error }}</p>
+        <button mat-stroked-button type="button" (click)="data.reload()">Tentar novamente</button>
+      </div>
+    } @else if (data.data(); as d) {
+      <header class="page__header">
+        <div>
+          <p class="eyebrow">Painel da empresa</p>
+          <h1>{{ d.profile.tradeName }}</h1>
         </div>
-      } @else if (company.data(); as c) {
-        <header class="dash__header">
-          <span class="dash__avatar" aria-hidden="true">{{ initial() }}</span>
-          <div>
-            <p class="dash__eyebrow">Painel da empresa</p>
-            <h1>{{ c.tradeName }}</h1>
-          </div>
-        </header>
+        <a mat-flat-button routerLink="vagas/nova"><mat-icon>add</mat-icon> Nova vaga</a>
+      </header>
 
-        <div class="dash__grid">
-          <section class="card" aria-labelledby="dados-empresa">
-            <h2 id="dados-empresa"><mat-icon>domain</mat-icon> Dados da empresa</h2>
-            <dl>
-              <dt>Razão social</dt>
-              <dd>{{ c.legalName }}</dd>
-              <dt>E-mail</dt>
-              <dd>{{ c.email }}</dd>
-              <dt>CNPJ</dt>
-              <dd [class.muted]="!c.cnpj">{{ c.cnpj || 'Não informado' }}</dd>
-              <dt>Telefone</dt>
-              <dd [class.muted]="!c.phone">{{ c.phone || 'Não informado' }}</dd>
-            </dl>
-          </section>
+      <section class="stats" aria-label="Indicadores">
+        <a class="stat" routerLink="vagas"><strong>{{ d.dashboard.activeJobs }}</strong><span>Vagas ativas</span></a>
+        <a class="stat" routerLink="vagas"><strong>{{ d.dashboard.totalJobs }}</strong><span>Total de vagas</span></a>
+        <div class="stat"><strong>{{ d.dashboard.totalApplications }}</strong><span>Candidaturas recebidas</span></div>
+        <div class="stat stat--accent"><strong>{{ d.dashboard.pendingApplications }}</strong><span>Aguardando análise</span></div>
+      </section>
 
-          <section class="card card--soon">
-            <h2><mat-icon>storefront</mat-icon> Estabelecimentos e vagas</h2>
-            <p>Em breve você cadastrará aqui suas unidades e publicará vagas presenciais.</p>
-          </section>
-        </div>
+      <section class="panel breakdown" aria-label="Vagas por status">
+        <h2><mat-icon>bar_chart</mat-icon> Suas vagas</h2>
+        <dl>
+          <div><dt>Rascunhos</dt><dd>{{ d.dashboard.draftJobs }}</dd></div>
+          <div><dt>Publicadas e no prazo</dt><dd>{{ d.dashboard.activeJobs }}</dd></div>
+          <div><dt>Pausadas</dt><dd>{{ d.dashboard.pausedJobs }}</dd></div>
+          <div><dt>Encerradas ou com prazo vencido</dt><dd>{{ d.dashboard.closedOrExpiredJobs }}</dd></div>
+          <div><dt>Estabelecimentos</dt><dd>{{ d.dashboard.establishments }}</dd></div>
+        </dl>
+      </section>
+
+      @if (steps().length > 0) {
+        <section class="panel" aria-label="Próximos passos">
+          <h2><mat-icon>checklist</mat-icon> Próximos passos</h2>
+          <ul class="steps">
+            @for (step of steps(); track step.link) {
+              <li>
+                <mat-icon>radio_button_unchecked</mat-icon>
+                <span>{{ step.text }}</span>
+                <a mat-button [routerLink]="step.link">{{ step.action }}</a>
+              </li>
+            }
+          </ul>
+        </section>
       }
-    </div>
+    }
   `,
-  styleUrl: '../../../shared/components/dashboard-layout/dashboard.scss',
+  styleUrl: '../../../shared/styles/page.scss',
+  styles: `
+    .eyebrow { margin: 0; color: var(--va-brand-primary) !important; font: var(--mat-sys-label-large); text-transform: uppercase; letter-spacing: 0.06em; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .stat {
+      display: grid; gap: 4px; padding: 20px; border-radius: var(--va-radius-md); text-decoration: none; color: inherit;
+      background: var(--mat-sys-surface-container-lowest); border: 1px solid var(--mat-sys-outline-variant); box-shadow: var(--va-shadow-sm);
+    }
+    a.stat:hover { border-color: var(--va-brand-primary); }
+    .stat strong { font-size: 2rem; line-height: 1; color: var(--va-brand-primary); }
+    .stat span { color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-label-large); }
+    .stat--accent strong { color: var(--va-brand-accent); }
+    .breakdown dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 16px 0 0; }
+    .breakdown dl div { display: flex; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: var(--va-radius-sm); background: var(--mat-sys-surface-container-low); }
+    .breakdown dt { color: var(--mat-sys-on-surface-variant); }
+    .breakdown dd { margin: 0; font-weight: 700; }
+    .steps { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+    .steps li { display: flex; align-items: center; gap: 10px; }
+    .steps li span { flex: 1; }
+    .steps mat-icon { color: var(--va-brand-accent); }
+  `,
 })
 export class CompanyDashboardPage {
   private readonly companies = inject(CompanyService);
 
-  protected readonly company = loadResource(() => this.companies.getMyProfile(), 'Não foi possível carregar os dados da empresa.');
-  protected readonly initial = computed(() => this.company.data()?.tradeName.charAt(0).toUpperCase() ?? '');
+  protected readonly data = loadResource(
+    () => forkJoin({ profile: this.companies.getMyProfile(), dashboard: this.companies.getDashboard() }),
+    'Não foi possível carregar o painel.',
+  );
+
+  protected readonly steps = computed(() => {
+    const d = this.data.data();
+    if (!d) {
+      return [];
+    }
+    const steps: { text: string; action: string; link: string }[] = [];
+    if (!d.profile.description || !d.profile.hasLogo) {
+      steps.push({ text: 'Complete o perfil com descrição e logotipo.', action: 'Completar perfil', link: 'perfil' });
+    }
+    if (d.dashboard.establishments === 0) {
+      steps.push({ text: 'Cadastre o endereço de uma unidade física.', action: 'Cadastrar', link: 'estabelecimentos/novo' });
+    }
+    if (d.dashboard.activeJobs === 0) {
+      steps.push({ text: 'Publique uma vaga para aparecer na busca por proximidade.', action: 'Criar vaga', link: 'vagas/nova' });
+    }
+    return steps;
+  });
 }

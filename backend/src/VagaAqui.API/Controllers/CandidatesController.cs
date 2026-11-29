@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using VagaAqui.API.Auth;
 using VagaAqui.Application.Candidates;
+using VagaAqui.Application.Files;
 
 namespace VagaAqui.API.Controllers;
 
@@ -11,12 +12,49 @@ namespace VagaAqui.API.Controllers;
 [Produces("application/json")]
 public sealed class CandidatesController(ICandidateService candidateService) : ControllerBase
 {
-    /// <summary>Perfil do candidato autenticado.</summary>
-    /// <response code="200">Perfil encontrado.</response>
-    /// <response code="401">Não autenticado.</response>
-    /// <response code="403">Usuário não é candidato.</response>
+    /// <summary>Perfil completo do candidato autenticado.</summary>
     [HttpGet("me")]
     [ProducesResponseType<CandidateProfileResponse>(StatusCodes.Status200OK)]
     public Task<CandidateProfileResponse> GetMe(CancellationToken cancellationToken) =>
         candidateService.GetMyProfileAsync(cancellationToken);
+
+    /// <summary>Atualiza o perfil (as listas de experiências, formações e habilidades substituem as anteriores).</summary>
+    [HttpPut("me")]
+    [ProducesResponseType<CandidateProfileResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public Task<CandidateProfileResponse> UpdateMe(UpdateCandidateProfileRequest request, CancellationToken cancellationToken) =>
+        candidateService.UpdateMyProfileAsync(request, cancellationToken);
+
+    /// <summary>Envia o currículo em PDF (até 5 MB). Substitui o currículo atual.</summary>
+    [HttpPost("me/resume")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    [ProducesResponseType<ResumeInfo>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<ResumeInfo>> UploadResume(IFormFile file, CancellationToken cancellationToken)
+    {
+        await using var content = file.OpenReadStream();
+        var resume = await candidateService.UploadResumeAsync(new UploadedFile(file.FileName, file.Length, content), cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, resume);
+    }
+
+    /// <summary>Baixa o currículo atual do próprio candidato.</summary>
+    [HttpGet("me/resume")]
+    [Produces("application/pdf")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DownloadResume(CancellationToken cancellationToken)
+    {
+        var file = await candidateService.DownloadMyResumeAsync(cancellationToken);
+        return File(file.Content, file.ContentType, file.DownloadName);
+    }
+
+    /// <summary>Remove o currículo atual.</summary>
+    [HttpDelete("me/resume")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> RemoveResume(CancellationToken cancellationToken)
+    {
+        await candidateService.RemoveMyResumeAsync(cancellationToken);
+        return NoContent();
+    }
 }

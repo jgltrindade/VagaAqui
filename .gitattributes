@@ -1,0 +1,10 @@
+# Quebras de linha padronizadas (LF) em todo o repositório.
+* text=auto eol=lf
+
+# Binários
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.pdf binary

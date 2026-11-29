@@ -1,20 +1,25 @@
 using Microsoft.EntityFrameworkCore;
 using VagaAqui.Infrastructure.Data;
+using VagaAqui.Infrastructure.Data.Seed;
 
 namespace VagaAqui.API.Extensions;
 
 /// <summary>
 /// Comandos de manutenção executados pela linha de comando, sem subir o servidor HTTP:
-/// <c>dotnet run -- --migrate</c> aplica as migrations pendentes.
+/// <c>dotnet run -- --migrate</c> aplica as migrations pendentes;
+/// <c>dotnet run -- --seed</c> aplica as migrations e insere os dados fictícios de desenvolvimento.
 /// </summary>
 public static class DatabaseCommands
 {
     public const string MigrateArg = "--migrate";
+    public const string SeedArg = "--seed";
 
     /// <returns><c>true</c> se um comando foi executado e a aplicação deve encerrar.</returns>
     public static async Task<bool> TryRunAsync(this WebApplication app, string[] args)
     {
-        if (!args.Contains(MigrateArg, StringComparer.OrdinalIgnoreCase))
+        var migrate = args.Contains(MigrateArg, StringComparer.OrdinalIgnoreCase);
+        var seed = args.Contains(SeedArg, StringComparer.OrdinalIgnoreCase);
+        if (!migrate && !seed)
         {
             return false;
         }
@@ -28,6 +33,17 @@ public static class DatabaseCommands
             pending.Count, pending.Count == 0 ? "nenhuma" : string.Join(", ", pending));
         await db.Database.MigrateAsync();
         logger.LogInformation("Banco de dados atualizado.");
+
+        if (seed)
+        {
+            if (!app.Environment.IsDevelopment())
+            {
+                logger.LogError("O seed de dados fictícios só pode ser executado no ambiente Development.");
+                return true;
+            }
+
+            await scope.ServiceProvider.GetRequiredService<DevelopmentDataSeeder>().SeedAsync();
+        }
 
         return true;
     }

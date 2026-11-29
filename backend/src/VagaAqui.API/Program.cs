@@ -19,6 +19,15 @@ if (await app.TryRunAsync(args))
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
+// Cabeçalhos de segurança: impede "MIME sniffing" (importante para arquivos enviados) e embutir a API em frames.
+app.Use(async (context, next) =>
+{
+    context.Response.Headers.XContentTypeOptions = "nosniff";
+    context.Response.Headers.XFrameOptions = "DENY";
+    context.Response.Headers["Referrer-Policy"] = "no-referrer";
+    await next();
+});
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();

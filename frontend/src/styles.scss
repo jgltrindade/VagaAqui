@@ -107,6 +107,50 @@ a {
   }
 }
 
+// Marcadores do mapa (Leaflet cria o DOM fora dos componentes, por isso os estilos são globais)
+.va-pin {
+  background: none;
+  border: none;
+
+  svg {
+    width: 32px;
+    height: 40px;
+    filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35));
+  }
+
+  path {
+    fill: var(--va-brand-primary);
+  }
+
+  &--accent path,
+  &--selected path {
+    fill: var(--va-brand-accent);
+  }
+
+  &--selected svg {
+    transform: scale(1.2);
+    transform-origin: bottom center;
+  }
+}
+
+.va-pin__badge {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: #0b3b37;
+  color: #fff;
+  font: 700 11px/18px 'Plus Jakarta Sans', sans-serif;
+  text-align: center;
+}
+
+.leaflet-container {
+  font-family: inherit;
+}
+
 // Snackbars de feedback (NotificationService)
 .va-snack--success {
   --mat-snack-bar-container-color: #14532d;

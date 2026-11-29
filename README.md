@@ -2,7 +2,7 @@
 
 Plataforma web de vagas de emprego **presenciais** com **busca geográfica**: o candidato informa um endereço, usa a localização atual ou clica no mapa e vê as oportunidades dentro do raio escolhido.
 
-> **Status:** em desenvolvimento. Etapas 2 (estrutura e banco de dados) e 3 (autenticação) concluídas.
+> **Status:** em desenvolvimento. Etapas 2 (estrutura e banco), 3 (autenticação) e 4 (empresas, estabelecimentos, vagas e perfis) concluídas.
 > Planejamento e decisões técnicas em [`docs/PLANEJAMENTO.md`](docs/PLANEJAMENTO.md); requisitos em [`docs/DOCUMENTACAO.md`](docs/DOCUMENTACAO.md).
 
 ## Stack
@@ -91,7 +91,9 @@ Em outros ambientes, use variáveis de ambiente, como `ConnectionStrings__Defaul
 | `App:FrontendBaseUrl` | Endereço do frontend usado nos links enviados por e-mail (**obrigatória**) |
 | `Cors:AllowedOrigins` | Origens autorizadas a chamar a API. Em `Development`, qualquer `localhost` também é aceito |
 | `Email:Smtp:*` | Servidor SMTP (`Host`, `Port`, `EnableSsl`, `UserName`, `Password`, `FromAddress`). **Obrigatório em produção.** Fora de produção, sem SMTP, os e-mails, inclusive o link de redefinição de senha, aparecem no log da API |
-| `RateLimiting:*` | Limite de tentativas por IP: login e cadastro (10/min) e recuperação de senha (5 a cada 15 min) |
+| `RateLimiting:*` | Limite de requisições por IP: login e cadastro (10/min), recuperação de senha (5 a cada 15 min) e geocodificação (30/min) |
+| `Storage:RootPath` | Pasta dos currículos e logotipos (padrão: `storage`, relativa à API e ignorada pelo Git) |
+| `Geocoding:Nominatim:Contact` | Contato (URL ou e-mail) incluído no User-Agent enviado ao Nominatim, exigido pela política de uso. Configure em produção |
 
 ## 3. Executar o backend
 
@@ -104,6 +106,29 @@ dotnet run --project src/VagaAqui.API --launch-profile http
 - API: <http://localhost:5080>
 - Swagger: <http://localhost:5080/swagger>
 - Health check: <http://localhost:5080/api/health>
+
+### Dados de desenvolvimento (seed)
+
+```powershell
+dotnet run --project src/VagaAqui.API -- --seed     # aplica as migrations e insere os dados fictícios
+```
+
+O seed roda apenas no ambiente `Development` e só uma vez (se os dados já existem, não faz nada). Ele cria:
+
+- **8 empresas** fictícias com **14 estabelecimentos** espalhados pela Grande Florianópolis, a distâncias entre 1 e ~50 km do Centro (Centro, Trindade, Estreito, Itacorubi, Lagoa, Campeche, Canasvieiras, Ingleses, São José, Palhoça, Biguaçu, Tijucas e Garopaba), para testar todos os raios de busca;
+- **23 vagas** em várias categorias e status: publicadas, rascunho, pausada, encerrada e uma publicada com prazo vencido;
+- **3 candidatos** de teste.
+
+Os e-mails usam o domínio reservado `.test`, que nunca corresponde a contas reais. **Senha de todas as contas: `VagaAqui@2026`.**
+
+| Perfil | E-mail |
+|---|---|
+| Empresa | `padaria@vagaaqui.test`, `mercado@vagaaqui.test`, `clinica@vagaaqui.test`, `techmar@vagaaqui.test`, `hotel@vagaaqui.test`, `logsul@vagaaqui.test`, `escola@vagaaqui.test`, `construtora@vagaaqui.test` |
+| Candidato | `candidata.ana@vagaaqui.test`, `candidato.bruno@vagaaqui.test`, `candidata.carla@vagaaqui.test` |
+
+As coordenadas do seed são fixas: ele não consulta o serviço de geocodificação.
+
+### Migrations com dotnet-ef
 
 As migrations também podem ser aplicadas com o `dotnet-ef`, instalado como ferramenta local:
 
@@ -144,12 +169,37 @@ npm test -- --watch=false
 | `POST /api/auth/login` | Público | Retorna o token JWT, válido por 60 min |
 | `POST /api/auth/forgot-password` | Público | Envia o link de redefinição, válido por 30 min e de uso único. A resposta é a mesma, exista ou não a conta |
 | `POST /api/auth/reset-password` | Público | Define a nova senha com o token do link |
-| `GET /api/candidates/me` | Candidato | Perfil do candidato autenticado |
-| `GET /api/companies/me` | Empresa | Perfil da empresa autenticada |
-
 - Todo endpoint exige autenticação por padrão. Os públicos são marcados explicitamente.
 - Senhas são guardadas com PBKDF2 (HMAC-SHA512, 100 mil iterações, salt aleatório). Os tokens de redefinição são guardados só como hash SHA-256.
 - O frontend guarda a sessão no `localStorage`, envia o token apenas para a API do VagaAqui e encerra a sessão sozinho quando o token expira ou é recusado.
+
+## Empresas, vagas e candidatos
+
+| Endpoint | Acesso | Descrição |
+|---|---|---|
+| `GET` / `PUT /api/companies/me` | Empresa | Perfil da empresa. CNPJ opcional, validado pelos dígitos verificadores e único |
+| `PUT` / `DELETE /api/companies/me/logo` | Empresa | Logotipo: PNG, JPG ou WebP, até 2 MB, validado pelo conteúdo do arquivo |
+| `GET /api/companies/{id}/logo` | Público | Logotipo da empresa |
+| `GET /api/companies/me/dashboard` | Empresa | Indicadores do painel |
+| `GET /api/companies/me/jobs` | Empresa | Vagas da empresa em qualquer status, paginadas |
+| `GET` / `POST /api/companies/establishments` | Empresa | Estabelecimentos. Sem coordenadas, a API geocodifica o endereço |
+| `PUT` / `DELETE /api/companies/establishments/{id}` | Empresa | Não é possível excluir um estabelecimento com vagas |
+| `GET /api/jobs/{id}` | Público | Vaga publicada e no prazo. A empresa dona vê a vaga em qualquer status |
+| `POST /api/jobs` | Empresa | Cria a vaga como rascunho |
+| `PUT /api/jobs/{id}` | Empresa | Edita a vaga. Vagas encerradas não podem ser editadas |
+| `PATCH /api/jobs/{id}/status` | Empresa | Rascunho → Publicada; Publicada ⇄ Pausada; qualquer → Encerrada (definitivo) |
+| `DELETE /api/jobs/{id}` | Empresa | Somente vagas sem candidaturas |
+| `GET /api/categories` | Público | Categorias profissionais |
+| `GET /api/geocoding/search?q=` | Público | Busca de endereços (Brasil), com cache e limite de 30 requisições/min por IP |
+| `POST /api/geocoding/address` | Empresa | Localiza um endereço estruturado, com tentativas cada vez menos específicas |
+| `GET` / `PUT /api/candidates/me` | Candidato | Perfil completo: experiências, formação e habilidades |
+| `POST` / `GET` / `DELETE /api/candidates/me/resume` | Candidato | Currículo em PDF, até 5 MB, armazenado fora da área pública |
+
+**Regras principais**
+- Toda vaga é presencial: ela pertence a um estabelecimento com coordenadas válidas. Não existe campo de modalidade.
+- Para publicar, o prazo de candidatura precisa estar vigente, a faixa salarial precisa ser coerente e o estabelecimento precisa ter localização. O último dia do prazo ainda é válido, no fuso de Brasília.
+- Cada empresa só acessa e altera os próprios estabelecimentos e vagas. Recursos de outras empresas respondem 404.
+- Arquivos enviados são validados pela assinatura binária, gravados com nome aleatório em `Storage:RootPath` (fora do `wwwroot`) e servidos com `X-Content-Type-Options: nosniff`.
 
 ## Serviços externos
 

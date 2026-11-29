@@ -1,18 +1,15 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../../core/config/api.config';
-
-export interface CompanyProfile {
-  id: number;
-  legalName: string;
-  tradeName: string;
-  email: string;
-  cnpj: string | null;
-  description: string | null;
-  website: string | null;
-  phone: string | null;
-}
+import {
+  CompanyDashboard,
+  CompanyProfile,
+  Establishment,
+  EstablishmentRequest,
+  UpdateCompanyProfileRequest,
+} from '../../core/models/company.model';
+import { CompanyJobListItem, JobStatus, PagedResult } from '../../core/models/job.model';
 
 @Injectable({ providedIn: 'root' })
 export class CompanyService {
@@ -21,5 +18,53 @@ export class CompanyService {
 
   getMyProfile(): Observable<CompanyProfile> {
     return this.http.get<CompanyProfile>(`${this.baseUrl}/companies/me`);
+  }
+
+  updateMyProfile(request: UpdateCompanyProfileRequest): Observable<CompanyProfile> {
+    return this.http.put<CompanyProfile>(`${this.baseUrl}/companies/me`, request);
+  }
+
+  uploadLogo(file: File): Observable<CompanyProfile> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return this.http.put<CompanyProfile>(`${this.baseUrl}/companies/me/logo`, form);
+  }
+
+  removeLogo(): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/companies/me/logo`);
+  }
+
+  /** URL pública do logotipo; `version` evita a imagem antiga em cache após uma troca. */
+  logoUrl(companyId: number, version?: string): string {
+    const query = version ? `?v=${encodeURIComponent(version)}` : '';
+    return `${this.baseUrl}/companies/${companyId}/logo${query}`;
+  }
+
+  getDashboard(): Observable<CompanyDashboard> {
+    return this.http.get<CompanyDashboard>(`${this.baseUrl}/companies/me/dashboard`);
+  }
+
+  getMyJobs(status: JobStatus | null, page: number, pageSize: number): Observable<PagedResult<CompanyJobListItem>> {
+    let params = new HttpParams().set('page', page).set('pageSize', pageSize);
+    if (status) {
+      params = params.set('status', status);
+    }
+    return this.http.get<PagedResult<CompanyJobListItem>>(`${this.baseUrl}/companies/me/jobs`, { params });
+  }
+
+  getEstablishments(): Observable<Establishment[]> {
+    return this.http.get<Establishment[]>(`${this.baseUrl}/companies/establishments`);
+  }
+
+  createEstablishment(request: EstablishmentRequest): Observable<Establishment> {
+    return this.http.post<Establishment>(`${this.baseUrl}/companies/establishments`, request);
+  }
+
+  updateEstablishment(id: number, request: EstablishmentRequest): Observable<Establishment> {
+    return this.http.put<Establishment>(`${this.baseUrl}/companies/establishments/${id}`, request);
+  }
+
+  deleteEstablishment(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/companies/establishments/${id}`);
   }
 }

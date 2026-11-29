@@ -19,6 +19,9 @@ public static class RateLimitPolicies
 
     /// <summary>Recuperação de senha: limita envio de e-mails por IP.</summary>
     public const string PasswordReset = "password-reset";
+
+    /// <summary>Geocodificação: protege a cota do serviço público Nominatim.</summary>
+    public const string Geocoding = "geocoding";
 }
 
 /// <summary>Limites configuráveis em <c>RateLimiting</c> (ex.: valores mais altos nos testes).</summary>
@@ -30,6 +33,8 @@ public sealed class RateLimitingOptions
     public int AuthWindowSeconds { get; set; } = 60;
     public int PasswordResetPermitLimit { get; set; } = 5;
     public int PasswordResetWindowSeconds { get; set; } = 900;
+    public int GeocodingPermitLimit { get; set; } = 30;
+    public int GeocodingWindowSeconds { get; set; } = 60;
 }
 
 public static class SecurityExtensions
@@ -87,6 +92,8 @@ public static class SecurityExtensions
                 context, limits.AuthPermitLimit, TimeSpan.FromSeconds(limits.AuthWindowSeconds)));
             options.AddPolicy(RateLimitPolicies.PasswordReset, context => FixedWindowByIp(
                 context, limits.PasswordResetPermitLimit, TimeSpan.FromSeconds(limits.PasswordResetWindowSeconds)));
+            options.AddPolicy(RateLimitPolicies.Geocoding, context => FixedWindowByIp(
+                context, limits.GeocodingPermitLimit, TimeSpan.FromSeconds(limits.GeocodingWindowSeconds)));
 
             options.OnRejected = async (context, cancellationToken) =>
             {
