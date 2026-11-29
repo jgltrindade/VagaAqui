@@ -1,7 +1,7 @@
 # VagaAqui — Planejamento técnico (ETAPA 1)
 
 **Data:** 28/11/2026
-**Status:** aprovado em 28/11/2026, com as propostas 7.1 a 7.4 aceitas. Etapas 2 a 6 concluídas; próxima: Etapa 7 (finalização: revisão de segurança, ajustes de interface e documentação).
+**Status:** aprovado em 28/11/2026, com as propostas 7.1 a 7.4 aceitas. MVP concluído (Etapas 1 a 7).
 **Referência principal:** `docs/DOCUMENTACAO.md`
 
 ---
@@ -381,3 +381,7 @@ Chat, IA, recomendações, pagamentos, assinaturas, avaliações, transporte pú
 | 6 | Rótulo "Não selecionada" para o status `Rejected` | Linguagem mais cuidadosa para o candidato, sem mudar o contrato da API |
 | 6 | Seed de candidaturas como etapa separada e idempotente | Bancos que já tinham o seed recebem os dados novos sem duplicação. Um teste reproduz o cenário com um contexto novo, o que revelou um erro de carregamento do e-mail que passava despercebido |
 | 6 | Cenário de aceite do MVP (14 passos) automatizado como teste de integração | O critério de conclusão vira uma verificação contínua, não apenas manual |
+| 7 | Teste que mantém a lista de endpoints públicos (`EndpointSecurityTests`) e confere as políticas por área | Um endpoint novo sem autorização falha no build de testes, não em produção |
+| 7 | CSP `default-src 'none'` nas respostas da API (exceto Swagger em desenvolvimento) e limite global de 10 MB no corpo das requisições | Defesa em profundidade para arquivos enviados e contra requisições grandes demais (o padrão do Kestrel é 30 MB) |
+| 7 | Suporte opcional a proxy reverso (`ReverseProxy:*`), com lista obrigatória de proxies confiáveis | Sem isso, atrás de um proxy o limite por IP bloquearia todos os usuários juntos; aceitar o cabeçalho de qualquer origem permitiria falsificar o IP |
+| 7 | Cabeçalho compacto em celulares de 360 px (sem "Criar conta", que segue acessível pela tela de login) | A auditoria automática em todas as telas encontrou rolagem horizontal de 18 px causada pelo cabeçalho |

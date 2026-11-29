@@ -24,9 +24,12 @@ import { Logo } from '../logo/logo';
         </a>
 
         <nav class="header__nav" aria-label="Principal">
-          <a routerLink="/mapa" routerLinkActive="is-active"><mat-icon>map</mat-icon><span>Mapa de vagas</span></a>
-          <a routerLink="/vagas" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }">
-            <mat-icon>search</mat-icon><span>Buscar vagas</span>
+          <!-- aria-label: em telas estreitas só o ícone aparece, mas o leitor de tela lê o nome completo. -->
+          <a routerLink="/mapa" routerLinkActive="is-active" aria-label="Mapa de vagas">
+            <mat-icon aria-hidden="true">map</mat-icon><span>Mapa de vagas</span>
+          </a>
+          <a routerLink="/vagas" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }" aria-label="Buscar vagas">
+            <mat-icon aria-hidden="true">search</mat-icon><span>Buscar vagas</span>
           </a>
         </nav>
 
@@ -51,8 +54,8 @@ import { Logo } from '../logo/logo';
               </button>
             </mat-menu>
           } @else {
-            <a mat-button routerLink="/entrar">Entrar</a>
-            <a mat-flat-button routerLink="/cadastro">Criar conta</a>
+            <a mat-button routerLink="/entrar" class="header__login">Entrar</a>
+            <a mat-flat-button routerLink="/cadastro" class="header__signup">Criar conta</a>
           }
         </nav>
       </div>
@@ -110,6 +113,18 @@ import { Logo } from '../logo/logo';
     .menu__info small { color: var(--mat-sys-on-surface-variant); }
     @media (max-width: 600px) {
       .header__name { display: none; }
+    }
+    /* Celulares estreitos (360 px): tudo precisa caber sem rolagem horizontal. */
+    @media (max-width: 480px) {
+      .header__inner { gap: 4px; padding-inline: 12px; }
+      .header__nav { margin-left: 0; gap: 0; }
+      .header__nav a { padding: 8px; }
+      .header__actions { gap: 0; }
+      .header__user { padding-inline: 4px; min-width: 0; }
+      .header__user mat-icon { display: none; }
+      .header__avatar { margin-right: 0; }
+      .header__signup { display: none; }
+      .header__login { --mat-button-text-label-text-color: var(--va-brand-primary); font-weight: 700; }
     }
   `,
 })

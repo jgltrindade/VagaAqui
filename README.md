@@ -1,9 +1,23 @@
 # VagaAqui
 
-Plataforma web de vagas de emprego **presenciais** com **busca geográfica**: o candidato informa um endereço, usa a localização atual ou clica no mapa e vê as oportunidades dentro do raio escolhido.
+Plataforma web de vagas de emprego **presenciais** com **busca geográfica**: o candidato informa um endereço, usa a localização atual ou clica no mapa e vê as oportunidades dentro do raio escolhido (1 a 50 km), ordenadas da mais próxima para a mais distante.
 
-> **Status:** em desenvolvimento. Etapas 2 a 6 concluídas: estrutura e banco, autenticação, empresas/vagas/perfis, busca geográfica e candidaturas/favoritos. O fluxo completo do MVP funciona de ponta a ponta. Próxima: Etapa 7 (finalização).
-> Planejamento e decisões técnicas em [`docs/PLANEJAMENTO.md`](docs/PLANEJAMENTO.md); requisitos em [`docs/DOCUMENTACAO.md`](docs/DOCUMENTACAO.md).
+> **Status:** MVP concluído. As 7 etapas do plano foram entregues e o cenário de aceite (14 passos) é verificado automaticamente.
+> Requisitos em [`docs/DOCUMENTACAO.md`](docs/DOCUMENTACAO.md); planejamento e registro de decisões técnicas em [`docs/PLANEJAMENTO.md`](docs/PLANEJAMENTO.md).
+
+## Funcionalidades
+
+**Para candidatos**
+- Busca por mapa a partir de um endereço (geocodificado), da localização atual ou de um clique no mapa, com raio de 1 a 50 km. A lista e os marcadores ficam sincronizados.
+- Busca tradicional por palavra-chave (ignora acentos), cargo, cidade, categoria, contratação, nível, faixa salarial e data.
+- Perfil profissional com experiências, formação, habilidades e currículo em PDF.
+- Candidatura com mensagem, acompanhamento do processo seletivo e vagas salvas.
+
+**Para empresas**
+- Perfil e logotipo, estabelecimentos com localização confirmada no mapa.
+- Vagas com ciclo de vida completo: rascunho, publicada, pausada e encerrada.
+- Candidatos por vaga, perfil completo, currículo e decisão do processo seletivo.
+- Painel com indicadores de vagas e candidaturas.
 
 ## Stack
 
@@ -13,32 +27,74 @@ Plataforma web de vagas de emprego **presenciais** com **busca geográfica**: o 
 | Backend | .NET 10 (LTS), ASP.NET Core Web API, Entity Framework Core 10, JWT, Swagger |
 | Banco de dados | MySQL 8.4 (LTS) com o provider oficial `MySql.EntityFrameworkCore` |
 | Geolocalização | Nominatim (geocodificação, via backend) e Haversine (distância) |
-| Testes | xUnit v3 (backend), Vitest (frontend) |
+| Testes | xUnit v3 e testes de integração em MySQL real (backend), Vitest (frontend) |
 
-## Estrutura
+## Arquitetura
+
+```mermaid
+flowchart LR
+    U[Navegador<br/>Angular SPA] -- HTTPS + JWT --> API[ASP.NET Core API<br/>Controllers]
+    U -- tiles --> OSM[(OpenStreetMap)]
+    API --> APP[Application<br/>serviços e regras]
+    APP --> DOM[Domain<br/>entidades e regras]
+    APP --> INF[Infrastructure]
+    INF -- EF Core --> DB[(MySQL 8.4)]
+    INF -- 1 req/s + cache --> NOM[(Nominatim)]
+    INF --> FS[(Arquivos<br/>currículos e logos)]
+```
+
+- O frontend **nunca** chama o Nominatim diretamente. A API centraliza a geocodificação, com cache em memória e no banco, fila de 1 requisição por segundo e identificação no User-Agent.
+- As regras de negócio ficam no domínio e nos serviços. O Angular apenas reflete as regras; todas as permissões são verificadas na API.
 
 ```text
 VagaAqui/
 ├── backend/                     # Solução .NET (VagaAqui.slnx)
 │   ├── src/
 │   │   ├── VagaAqui.API/            # Controllers, middlewares, configuração
-│   │   ├── VagaAqui.Application/    # Serviços, DTOs, interfaces
+│   │   ├── VagaAqui.Application/    # Serviços, DTOs, interfaces (por funcionalidade)
 │   │   ├── VagaAqui.Domain/         # Entidades, enums, regras
-│   │   └── VagaAqui.Infrastructure/ # EF Core, MySQL, migrations, integrações
+│   │   └── VagaAqui.Infrastructure/ # EF Core, MySQL, migrations, Nominatim, arquivos, seed
 │   ├── tests/                   # VagaAqui.UnitTests, VagaAqui.IntegrationTests
 │   └── scripts/                 # SQL de preparação do MySQL
-├── frontend/                    # Aplicação Angular
+├── frontend/src/app/            # core/ (serviços, guards, interceptor), shared/, features/
 ├── docs/                        # Documentação do projeto
 └── docker-compose.yml           # MySQL opcional em container
 ```
 
-## Pré-requisitos
+## Início rápido
 
-- [.NET SDK 10](https://dotnet.microsoft.com/download) (10.0.100 ou superior)
-- [Node.js](https://nodejs.org/) 22.22+, 24.15+ ou 26+
-- MySQL 8.4 local **ou** Docker (veja a opção B)
+Pré-requisitos: [.NET SDK 10](https://dotnet.microsoft.com/download), [Node.js](https://nodejs.org/) 22.22+, 24.15+ ou 26+, e MySQL 8.4 (local ou via Docker).
 
-## 1. Banco de dados
+```powershell
+# 1. Banco: crie o usuário (veja "Banco de dados") e configure os segredos (veja "Configuração")
+# 2. Backend: migrations + dados de exemplo, depois a API
+cd backend
+dotnet run --project src/VagaAqui.API -- --seed
+dotnet run --project src/VagaAqui.API --launch-profile http
+# 3. Frontend (em outro terminal)
+cd frontend
+npm install
+npm start
+```
+
+Acesse <http://localhost:4200> e entre com uma conta de exemplo, por exemplo `candidata.ana@vagaaqui.test` ou `padaria@vagaaqui.test`, senha `VagaAqui@2026`.
+
+## Roteiro de demonstração (cenário de aceite)
+
+1. Na página inicial, clique em **Criar conta** → "Quero contratar" e cadastre uma empresa.
+2. Em **Estabelecimentos → Novo**, preencha o endereço, clique em **Localizar endereço no mapa** e, se necessário, ajuste o marcador. Salve.
+3. Em **Vagas → Nova vaga**, preencha a vaga, escolha o estabelecimento e clique em **Salvar e publicar**.
+4. Saia e entre como candidato (ou crie uma conta de candidato).
+5. Em **Mapa de vagas**, digite um endereço próximo, use **Usar minha localização** ou clique no mapa.
+6. Escolha o raio. A lista e o mapa mostram as vagas do raio, com a distância de cada uma.
+7. Clique num card (o mapa destaca o marcador) e abra a vaga.
+8. Clique em **Candidatar-me**.
+9. Entre como a empresa: **Vagas → número de candidaturas → candidato**. Veja o perfil e o currículo e clique em **Chamar para o processo seletivo**.
+10. Entre como o candidato: **Minhas candidaturas** mostra o status atualizado.
+
+O mesmo cenário é executado automaticamente pelo teste `MvpAcceptanceScenarioTests` (backend).
+
+## Banco de dados
 
 ### Opção A — MySQL instalado localmente
 
@@ -63,11 +119,34 @@ Copy-Item .env.example .env   # depois edite as senhas no .env
 docker compose up -d
 ```
 
-O container expõe a porta **3307**. Use `port=3307` nas connection strings abaixo.
+O container expõe a porta **3307**. Use `port=3307` nas connection strings.
 
-## 2. Configuração da API (segredos fora do código)
+### Migrations e dados de exemplo
 
-Em desenvolvimento, as connection strings ficam no **user-secrets** do .NET, armazenado fora do repositório. Substitua `SUA_SENHA` pela senha definida no passo anterior:
+```powershell
+cd backend
+dotnet run --project src/VagaAqui.API -- --migrate   # só as migrations
+dotnet run --project src/VagaAqui.API -- --seed      # migrations + dados fictícios (somente Development)
+```
+
+O seed é idempotente: pode ser executado de novo sem duplicar dados. Ele cria:
+
+- **8 empresas** fictícias com **14 estabelecimentos** espalhados pela Grande Florianópolis, a distâncias entre 1 e ~50 km do Centro (Centro, Trindade, Estreito, Itacorubi, Lagoa, Campeche, Canasvieiras, Ingleses, São José, Palhoça, Biguaçu, Tijucas e Garopaba), para testar todos os raios;
+- **23 vagas** em várias categorias e status: publicadas, rascunho, pausada, encerrada e uma publicada com prazo vencido;
+- **3 candidatos** com **6 candidaturas** em estágios diferentes e 2 vagas salvas.
+
+Todos os e-mails usam o domínio reservado `.test`. **Senha de todas as contas: `VagaAqui@2026`.** As coordenadas são fixas: o seed não consulta o Nominatim.
+
+| Perfil | E-mail |
+|---|---|
+| Empresa | `padaria@vagaaqui.test`, `mercado@vagaaqui.test`, `clinica@vagaaqui.test`, `techmar@vagaaqui.test`, `hotel@vagaaqui.test`, `logsul@vagaaqui.test`, `escola@vagaaqui.test`, `construtora@vagaaqui.test` |
+| Candidato | `candidata.ana@vagaaqui.test`, `candidato.bruno@vagaaqui.test`, `candidata.carla@vagaaqui.test` |
+
+As migrations também podem ser aplicadas com o `dotnet-ef` (ferramenta local): `dotnet tool restore` e `dotnet ef database update --project src/VagaAqui.Infrastructure --startup-project src/VagaAqui.API --connection "..."`.
+
+## Configuração
+
+Em desenvolvimento, os segredos ficam no **user-secrets** do .NET, fora do repositório. Substitua `SUA_SENHA` pela senha do banco:
 
 ```powershell
 cd backend
@@ -75,13 +154,13 @@ dotnet user-secrets set "ConnectionStrings:Default" "server=localhost;port=3306;
 dotnet user-secrets set "ConnectionStrings:Test" "server=localhost;port=3306;database=vagaaqui_test;user=vagaaqui;password=SUA_SENHA" --project tests/VagaAqui.IntegrationTests
 ```
 
-Gere também a chave de assinatura dos tokens JWT, um valor aleatório de 384 bits que nunca vai para o Git:
+Gere a chave de assinatura dos tokens JWT, um valor aleatório de 384 bits:
 
 ```powershell
 $b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); dotnet user-secrets set "Jwt:SigningKey" ([Convert]::ToBase64String($b)) --project src/VagaAqui.API
 ```
 
-Em outros ambientes, use variáveis de ambiente, como `ConnectionStrings__Default`, `Jwt__SigningKey` e `Cors__AllowedOrigins__0`.
+Em outros ambientes, use variáveis de ambiente no formato `Secao__Chave`, por exemplo `ConnectionStrings__Default`, `Jwt__SigningKey` e `Cors__AllowedOrigins__0`.
 
 | Chave | Descrição |
 |---|---|
@@ -91,77 +170,41 @@ Em outros ambientes, use variáveis de ambiente, como `ConnectionStrings__Defaul
 | `App:FrontendBaseUrl` | Endereço do frontend usado nos links enviados por e-mail (**obrigatória**) |
 | `Cors:AllowedOrigins` | Origens autorizadas a chamar a API. Em `Development`, qualquer `localhost` também é aceito |
 | `Email:Smtp:*` | Servidor SMTP (`Host`, `Port`, `EnableSsl`, `UserName`, `Password`, `FromAddress`). **Obrigatório em produção.** Fora de produção, sem SMTP, os e-mails, inclusive o link de redefinição de senha, aparecem no log da API |
-| `RateLimiting:*` | Limite de requisições por IP: login e cadastro (10/min), recuperação de senha (5 a cada 15 min), geocodificação (30/min) e buscas (120/min) |
 | `Storage:RootPath` | Pasta dos currículos e logotipos (padrão: `storage`, relativa à API e ignorada pelo Git) |
 | `Geocoding:Nominatim:Contact` | Contato (URL ou e-mail) incluído no User-Agent enviado ao Nominatim, exigido pela política de uso. Configure em produção |
+| `RateLimiting:*` | Limite de requisições por IP: login e cadastro (10/min), recuperação de senha (5 a cada 15 min), geocodificação (30/min) e buscas (120/min) |
+| `ReverseProxy:Enabled`, `ReverseProxy:KnownProxies` | Atrás de proxy reverso: lê `X-Forwarded-For`/`X-Forwarded-Proto` apenas dos IPs listados, para que o limite por IP e o HTTPS funcionem corretamente |
 
-## 3. Executar o backend
+## Executar
 
-```powershell
-cd backend
-dotnet run --project src/VagaAqui.API -- --migrate      # cria o banco e aplica as migrations
-dotnet run --project src/VagaAqui.API --launch-profile http
-```
+| | Comando | Endereço |
+|---|---|---|
+| API | `dotnet run --project backend/src/VagaAqui.API --launch-profile http` | <http://localhost:5080> · Swagger em `/swagger` (só em desenvolvimento) · health em `/api/health` |
+| Frontend | `npm start` (em `frontend/`) | <http://localhost:4200> |
 
-- API: <http://localhost:5080>
-- Swagger: <http://localhost:5080/swagger>
-- Health check: <http://localhost:5080/api/health>
+Em desenvolvimento, o rodapé do site mostra o estado da conexão com a API e o banco.
 
-### Dados de desenvolvimento (seed)
-
-```powershell
-dotnet run --project src/VagaAqui.API -- --seed     # aplica as migrations e insere os dados fictícios
-```
-
-O seed roda apenas no ambiente `Development` e só uma vez (se os dados já existem, não faz nada). Ele cria:
-
-- **8 empresas** fictícias com **14 estabelecimentos** espalhados pela Grande Florianópolis, a distâncias entre 1 e ~50 km do Centro (Centro, Trindade, Estreito, Itacorubi, Lagoa, Campeche, Canasvieiras, Ingleses, São José, Palhoça, Biguaçu, Tijucas e Garopaba), para testar todos os raios de busca;
-- **23 vagas** em várias categorias e status: publicadas, rascunho, pausada, encerrada e uma publicada com prazo vencido;
-- **3 candidatos** de teste, com **6 candidaturas** em estágios diferentes e 2 vagas salvas. Essa parte é aplicada também em bancos que já tinham o seed anterior.
-
-Os e-mails usam o domínio reservado `.test`, que nunca corresponde a contas reais. **Senha de todas as contas: `VagaAqui@2026`.**
-
-| Perfil | E-mail |
-|---|---|
-| Empresa | `padaria@vagaaqui.test`, `mercado@vagaaqui.test`, `clinica@vagaaqui.test`, `techmar@vagaaqui.test`, `hotel@vagaaqui.test`, `logsul@vagaaqui.test`, `escola@vagaaqui.test`, `construtora@vagaaqui.test` |
-| Candidato | `candidata.ana@vagaaqui.test`, `candidato.bruno@vagaaqui.test`, `candidata.carla@vagaaqui.test` |
-
-As coordenadas do seed são fixas: ele não consulta o serviço de geocodificação.
-
-### Migrations com dotnet-ef
-
-As migrations também podem ser aplicadas com o `dotnet-ef`, instalado como ferramenta local:
-
-```powershell
-dotnet tool restore
-dotnet ef database update --project src/VagaAqui.Infrastructure --startup-project src/VagaAqui.API --connection "server=...;database=vagaaqui;..."
-```
-
-## 4. Executar o frontend
-
-```powershell
-cd frontend
-npm install
-npm start
-```
-
-Aplicação em <http://localhost:4200>. Em desenvolvimento, o rodapé mostra o estado da conexão com a API e o banco.
-
-## 5. Testes
+## Testes
 
 ```powershell
 cd backend
 dotnet test --solution VagaAqui.slnx
 ```
 
-Os testes de integração rodam contra o banco real `vagaaqui_test`, que é **apagado e recriado** a cada execução. Sem `ConnectionStrings:Test` configurada, eles aparecem como ignorados.
-
 ```powershell
 cd frontend
 npm test -- --watch=false
 ```
 
-## Autenticação e perfis
+- **Backend:** testes unitários (regras de vaga e candidatura, Haversine, validações, cliente do Nominatim) e testes de integração contra o MySQL real `vagaaqui_test`, que é **apagado e recriado** a cada execução. Sem `ConnectionStrings:Test`, os testes de integração aparecem como ignorados.
+- **Frontend:** serviços, guards, interceptor, formulários, sincronização entre lista e mapa, candidatura e avaliação.
+- **Segurança:** `EndpointSecurityTests` mantém a lista de endpoints públicos e falha se um endpoint novo ficar sem autorização.
+
+## API
+
+A documentação interativa completa fica no Swagger (`/swagger`). Visão geral:
+
+### Autenticação
 
 | Endpoint | Acesso | Descrição |
 |---|---|---|
@@ -169,17 +212,17 @@ npm test -- --watch=false
 | `POST /api/auth/login` | Público | Retorna o token JWT, válido por 60 min |
 | `POST /api/auth/forgot-password` | Público | Envia o link de redefinição, válido por 30 min e de uso único. A resposta é a mesma, exista ou não a conta |
 | `POST /api/auth/reset-password` | Público | Define a nova senha com o token do link |
-- Todo endpoint exige autenticação por padrão. Os públicos são marcados explicitamente.
-- Senhas são guardadas com PBKDF2 (HMAC-SHA512, 100 mil iterações, salt aleatório). Os tokens de redefinição são guardados só como hash SHA-256.
-- O frontend guarda a sessão no `localStorage`, envia o token apenas para a API do VagaAqui e encerra a sessão sozinho quando o token expira ou é recusado.
 
-## Busca de vagas
+### Busca
 
 | Endpoint | Descrição |
 |---|---|
 | `GET /api/jobs` | Busca tradicional: `keyword`, `title` (cargo), `city`, `categoryId`, `contractTypes`, `experienceLevels`, `salaryFrom`, `salaryTo`, `publishedWithinDays`, `page`, `pageSize`. Ordena das mais recentes para as mais antigas |
 | `GET /api/jobs/nearby` | Busca por proximidade: `latitude`, `longitude` e `radiusKm` (1, 3, 5, 10, 15, 25 ou 50), mais os mesmos filtros. Ordena pela menor distância |
-| `GET /api/jobs/map` | Marcadores das vagas numa área visível do mapa (`minLatitude`, `maxLatitude`, `minLongitude`, `maxLongitude`), até 300. Usado no mapa da página inicial |
+| `GET /api/jobs/map` | Marcadores das vagas numa área visível do mapa (`minLatitude`, `maxLatitude`, `minLongitude`, `maxLongitude`), até 300 |
+| `GET /api/jobs/{id}` | Detalhes da vaga (pública se publicada e no prazo). Para o candidato autenticado, informa favorito e candidatura |
+| `GET /api/categories` | Categorias profissionais |
+| `GET /api/geocoding/search?q=` | Busca de endereços (Brasil), com cache |
 
 Exemplo: `GET /api/jobs/nearby?latitude=-27.595&longitude=-48.548&radiusKm=5&contractTypes=Clt`
 
@@ -189,60 +232,73 @@ Exemplo: `GET /api/jobs/nearby?latitude=-27.595&longitude=-48.548&radiusKm=5&con
 3. Calcula a distância de Haversine (em linha reta) só para essas candidatas e descarta as que ficam fora do círculo, como as dos cantos do retângulo.
 4. Ordena pela menor distância e pagina.
 
-A palavra-chave ignora acentos e maiúsculas: "pao" encontra "Pão". Curingas digitados (`%`, `_`) são tratados como texto comum.
+A palavra-chave ignora acentos e maiúsculas ("pao" encontra "Pão"). Curingas digitados (`%`, `_`) são tratados como texto comum.
 
-**No frontend** (`/mapa`), o ponto de referência pode vir de um endereço (geocodificado pela API), da localização atual (com permissão do navegador) ou de um clique no mapa. A lista e os marcadores do mapa vêm da mesma coleção de resultados. Clicar num card centraliza e destaca o marcador; clicar num marcador destaca o card. A busca fica na URL, então pode ser compartilhada e o "voltar" do navegador a restaura. No celular, um botão alterna entre lista e mapa.
+### Empresa
 
-## Empresas, vagas e candidatos
+| Endpoint | Descrição |
+|---|---|
+| `GET` / `PUT /api/companies/me` | Perfil. CNPJ opcional, validado pelos dígitos verificadores e único |
+| `PUT` / `DELETE /api/companies/me/logo` | Logotipo: PNG, JPG ou WebP, até 2 MB, validado pelo conteúdo. Público em `GET /api/companies/{id}/logo` |
+| `GET /api/companies/me/dashboard` | Indicadores do painel |
+| `GET /api/companies/me/jobs` | Vagas da empresa em qualquer status, paginadas |
+| `GET` / `POST /api/companies/establishments`, `PUT` / `DELETE …/{id}` | Estabelecimentos. Sem coordenadas, a API geocodifica o endereço. Não é possível excluir um estabelecimento com vagas |
+| `POST /api/geocoding/address` | Localiza um endereço estruturado, com tentativas cada vez menos específicas |
+| `POST /api/jobs`, `PUT /api/jobs/{id}`, `DELETE /api/jobs/{id}` | Cria (como rascunho), edita (exceto encerradas) e exclui (somente sem candidaturas) |
+| `PATCH /api/jobs/{id}/status` | Rascunho → Publicada; Publicada ⇄ Pausada; qualquer → Encerrada (definitivo) |
+| `GET /api/jobs/{id}/applications` | Candidaturas recebidas por uma vaga (filtro opcional `status`) |
+| `GET /api/applications/{id}` | Perfil profissional completo do candidato e próximos status possíveis |
+| `PATCH /api/applications/{id}/status` | Enviada → Em análise → Em processo seletivo → Aprovada ou Não selecionada |
+| `GET /api/applications/{id}/resume` | Currículo enviado na candidatura (também acessível ao próprio candidato) |
 
-| Endpoint | Acesso | Descrição |
-|---|---|---|
-| `GET` / `PUT /api/companies/me` | Empresa | Perfil da empresa. CNPJ opcional, validado pelos dígitos verificadores e único |
-| `PUT` / `DELETE /api/companies/me/logo` | Empresa | Logotipo: PNG, JPG ou WebP, até 2 MB, validado pelo conteúdo do arquivo |
-| `GET /api/companies/{id}/logo` | Público | Logotipo da empresa |
-| `GET /api/companies/me/dashboard` | Empresa | Indicadores do painel |
-| `GET /api/companies/me/jobs` | Empresa | Vagas da empresa em qualquer status, paginadas |
-| `GET` / `POST /api/companies/establishments` | Empresa | Estabelecimentos. Sem coordenadas, a API geocodifica o endereço |
-| `PUT` / `DELETE /api/companies/establishments/{id}` | Empresa | Não é possível excluir um estabelecimento com vagas |
-| `GET /api/jobs/{id}` | Público | Vaga publicada e no prazo. A empresa dona vê a vaga em qualquer status |
-| `POST /api/jobs` | Empresa | Cria a vaga como rascunho |
-| `PUT /api/jobs/{id}` | Empresa | Edita a vaga. Vagas encerradas não podem ser editadas |
-| `PATCH /api/jobs/{id}/status` | Empresa | Rascunho → Publicada; Publicada ⇄ Pausada; qualquer → Encerrada (definitivo) |
-| `DELETE /api/jobs/{id}` | Empresa | Somente vagas sem candidaturas |
-| `GET /api/categories` | Público | Categorias profissionais |
-| `GET /api/geocoding/search?q=` | Público | Busca de endereços (Brasil), com cache e limite de 30 requisições/min por IP |
-| `POST /api/geocoding/address` | Empresa | Localiza um endereço estruturado, com tentativas cada vez menos específicas |
-| `GET` / `PUT /api/candidates/me` | Candidato | Perfil completo: experiências, formação e habilidades |
-| `POST` / `GET` / `DELETE /api/candidates/me/resume` | Candidato | Currículo em PDF, até 5 MB, armazenado fora da área pública |
+### Candidato
 
-**Regras principais**
+| Endpoint | Descrição |
+|---|---|
+| `GET` / `PUT /api/candidates/me` | Perfil completo: experiências, formação e habilidades |
+| `POST` / `GET` / `DELETE /api/candidates/me/resume` | Currículo em PDF, até 5 MB, armazenado fora da área pública |
+| `POST /api/jobs/{id}/applications` | Candidatura com mensagem opcional; o currículo atual é vinculado |
+| `GET /api/candidates/me/applications` | Candidaturas e andamento de cada processo |
+| `DELETE /api/applications/{id}` | Cancela a própria candidatura enquanto o processo está aberto (o registro é mantido) |
+| `POST` / `DELETE /api/jobs/{id}/favorite`, `GET /api/candidates/me/favorites` | Vagas salvas (idempotente) |
+
+### Regras de negócio principais
 - Toda vaga é presencial: ela pertence a um estabelecimento com coordenadas válidas. Não existe campo de modalidade.
-- Para publicar, o prazo de candidatura precisa estar vigente, a faixa salarial precisa ser coerente e o estabelecimento precisa ter localização. O último dia do prazo ainda é válido, no fuso de Brasília.
-- Cada empresa só acessa e altera os próprios estabelecimentos e vagas. Recursos de outras empresas respondem 404.
-- Arquivos enviados são validados pela assinatura binária, gravados com nome aleatório em `Storage:RootPath` (fora do `wwwroot`) e servidos com `X-Content-Type-Options: nosniff`.
+- Para publicar, o prazo precisa estar vigente, a faixa salarial precisa ser coerente e o estabelecimento precisa ter localização. O último dia do prazo ainda é válido, no fuso de Brasília.
+- Somente vagas publicadas e no prazo aparecem nas buscas.
+- Não há candidatura duplicada para a mesma vaga, nem após o cancelamento. Vagas encerradas ou expiradas não recebem candidaturas.
+- O processo seletivo só avança. Aprovada, não selecionada e cancelada são estados finais.
+- Cada empresa só acessa os próprios estabelecimentos, vagas e candidaturas. Recursos de terceiros respondem 404.
 
-## Candidaturas e favoritos
+## Segurança
 
-| Endpoint | Acesso | Descrição |
-|---|---|---|
-| `POST /api/jobs/{id}/applications` | Candidato | Candidatura com mensagem opcional. O currículo atual é vinculado à candidatura |
-| `GET /api/candidates/me/applications` | Candidato | Candidaturas e andamento de cada processo |
-| `DELETE /api/applications/{id}` | Candidato | Cancela a própria candidatura enquanto o processo está aberto. O registro é mantido como "Cancelada" |
-| `GET /api/jobs/{id}/applications` | Empresa | Candidaturas recebidas por uma vaga da empresa (filtro opcional `status`) |
-| `GET /api/applications/{id}` | Empresa | Detalhe com o perfil profissional completo do candidato e os próximos status possíveis |
-| `PATCH /api/applications/{id}/status` | Empresa | Avança o processo: Enviada → Em análise → Em processo seletivo → Aprovada ou Não selecionada |
-| `GET /api/applications/{id}/resume` | Empresa dona da vaga ou o candidato | Currículo enviado naquela candidatura |
-| `POST` / `DELETE /api/jobs/{id}/favorite` | Candidato | Salva ou remove a vaga dos favoritos (idempotente) |
-| `GET /api/candidates/me/favorites` | Candidato | Vagas salvas, indicando as que não aceitam mais candidaturas |
+| Item | Como é tratado |
+|---|---|
+| Senhas | PBKDF2 (HMAC-SHA512, 100 mil iterações, salt aleatório), política mínima de 8 caracteres com letra e número |
+| Tokens | JWT HS256 com validação de assinatura, algoritmo, emissor, público e expiração (60 min); chave fora do código |
+| Autorização | Política padrão exige autenticação; políticas por perfil (empresa/candidato); propriedade verificada nos serviços; teste que mantém a lista de endpoints públicos |
+| Dados pessoais | Contato e currículo do candidato só para a empresa dona da vaga em que ele se candidatou; nenhuma rota pública expõe dados de candidatos |
+| Arquivos | Validação pela assinatura binária (PDF, PNG, JPEG, WebP), limites de tamanho, nome aleatório, pasta fora da área pública, `nosniff` e CSP restritiva |
+| Abuso | Limite de requisições por IP em login, cadastro, recuperação de senha, geocodificação e buscas; corpo das requisições limitado a 10 MB |
+| Enumeração de contas | Login e recuperação de senha respondem igual para e-mails existentes ou não, inclusive no tempo de resposta |
+| Cabeçalhos | `X-Content-Type-Options`, `X-Frame-Options`, `Content-Security-Policy`, `Referrer-Policy`; HSTS e redirecionamento HTTPS fora de desenvolvimento |
+| Frontend | Token enviado apenas para a API do VagaAqui; `returnUrl` limitado a caminhos internos; HTML dos popups do mapa escapado |
+| Segredos | `user-secrets` em desenvolvimento e variáveis de ambiente em produção; nenhum segredo no Git |
+| Dependências | Sem vulnerabilidades conhecidas (`dotnet list package --vulnerable` e `npm audit`, em 29/11/2026) |
 
-**Regras**
-- Não há candidatura duplicada para a mesma vaga, nem após o cancelamento. Há índice único no banco, além da validação.
-- Vagas encerradas ou com prazo vencido não recebem candidaturas. Rascunhos e vagas pausadas não existem para o candidato.
-- O processo só avança. Aprovada, não selecionada e cancelada são estados finais. Só o candidato cancela; só a empresa muda o status.
-- Os dados pessoais do candidato (e-mail, telefone, currículo) só ficam visíveis para a empresa dona da vaga em que ele se candidatou.
-- Trocar o currículo do perfil não altera o currículo já enviado em candidaturas anteriores.
+## Publicação
 
-O teste `MvpAcceptanceScenarioTests` executa pela API os 14 passos do critério de conclusão do MVP, de ponta a ponta e com persistência real.
+- **Frontend:** `npm run build` gera arquivos estáticos em `frontend/dist/vagaaqui/browser`. A configuração de produção chama a API em `/api` (mesmo domínio, via proxy reverso). Para outro domínio, ajuste `src/environments/environment.ts`. Configure o servidor para devolver `index.html` em rotas desconhecidas (SPA). Cabeçalho CSP sugerido: `default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'`.
+- **API:** `dotnet publish backend/src/VagaAqui.API -c Release`. Defina `ConnectionStrings__Default`, `Jwt__SigningKey`, `App__FrontendBaseUrl`, `Email__Smtp__*` e `Geocoding__Nominatim__Contact`. Atrás de proxy, habilite `ReverseProxy`. Aplique as migrations com `--migrate` antes de iniciar. A pasta `Storage:RootPath` precisa ser persistente; em hospedagem sem disco, troque `IFileStorage` por armazenamento de objetos.
+- **Mapas:** os tiles públicos do OpenStreetMap não suportam tráfego intenso; com volume real, use um provedor de tiles. O mesmo vale para o Nominatim público, que pode ser substituído por uma instância própria via `Geocoding:Nominatim:BaseUrl`.
+
+## Limitações conhecidas e próximos passos
+
+- **Sessão:** sair da conta ou redefinir a senha não invalida um token já emitido (validade de até 60 min). Evolução: `SecurityStamp` validado a cada requisição ou refresh tokens.
+- **Bloqueio de conta:** há limite de tentativas por IP, mas não bloqueio por conta após falhas repetidas.
+- **Escala da busca:** a paginação da busca por raio é feita em memória após o pré-filtro. Para grandes volumes, evoluir para cálculo no SQL ou índice espacial (`POINT` + `SPATIAL INDEX`).
+- **Notificações:** mudanças de status não geram e-mail; o candidato acompanha pelo painel (notificações avançadas estão fora do MVP).
+- **Fora do escopo do MVP** (DOCUMENTACAO, seção 11): chat, IA, recomendações, pagamentos, assinaturas, avaliações de empresas, transporte público e tempo de deslocamento.
 
 ## Serviços externos
 

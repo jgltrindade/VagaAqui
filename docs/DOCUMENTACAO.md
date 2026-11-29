@@ -4,7 +4,7 @@
 **Tipo:** Aplicação Web  
 **Categoria:** Plataforma de recrutamento e divulgação de empregos  
 **Finalidade:** Projeto de aprendizado e portfólio profissional  
-**Status:** Em planejamento
+**Status:** MVP concluído (veja `README.md` e `docs/PLANEJAMENTO.md`)
 
 ---
 
