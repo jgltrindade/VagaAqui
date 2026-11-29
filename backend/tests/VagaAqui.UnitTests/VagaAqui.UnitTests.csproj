@@ -8,6 +8,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\VagaAqui.Application\VagaAqui.Application.csproj" />
     <ProjectReference Include="..\..\src\VagaAqui.Domain\VagaAqui.Domain.csproj" />
+    <ProjectReference Include="..\..\src\VagaAqui.Infrastructure\VagaAqui.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>

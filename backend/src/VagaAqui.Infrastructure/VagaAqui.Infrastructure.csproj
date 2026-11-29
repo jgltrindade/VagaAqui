@@ -5,12 +5,19 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Hash de senhas (PasswordHasher), Options e Logging fazem parte do framework ASP.NET Core. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
     <PackageReference Include="MySql.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
   </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="VagaAqui.IntegrationTests" />
+    <InternalsVisibleTo Include="VagaAqui.UnitTests" />
   </ItemGroup>
 
 </Project>

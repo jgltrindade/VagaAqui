@@ -1,7 +1,7 @@
 # VagaAqui — Planejamento técnico (ETAPA 1)
 
 **Data:** 28/11/2026
-**Status:** aprovado em 28/11/2026, com as propostas 7.1 a 7.4 aceitas. Etapa 2 concluída; próxima: Etapa 3 (autenticação).
+**Status:** aprovado em 28/11/2026, com as propostas 7.1 a 7.4 aceitas. Etapas 2 e 3 concluídas; próxima: Etapa 4 (empresas, estabelecimentos e vagas).
 **Referência principal:** `docs/DOCUMENTACAO.md`
 
 ---
@@ -346,3 +346,12 @@ Chat, IA, recomendações, pagamentos, assinaturas, avaliações, transporte pú
 | 2 | Testes de integração ignorados (skip) quando `ConnectionStrings:Test` não está configurada; o banco de testes precisa conter "test" no nome | Evita falsos negativos e protege o banco de desenvolvimento contra o drop |
 | 2 | **R1 confirmado:** o provider Oracle grava `DateOnly` como `date`, mas falha ao ler (`InvalidCastException`). Corrigido com `DateOnlyConverter` (`DateOnly ↔ DateTime`) aplicado por convenção, sem alterar o schema | Coberto por teste de integração que inclui `DateOnly?` e filtro LINQ por data (consulta de vagas não expiradas) |
 | 2 | Script de banco dividido em modelo versionado (`setup-local-database.example.sql`) e cópia local ignorada pelo Git | Evita que a senha do banco seja versionada |
+| 3 | Application organizada **por funcionalidade** (`Auth/`, `Candidates/`, `Companies/`), cada uma com DTOs, interface e serviço | Mantém juntos os arquivos que mudam juntos; a estrutura `DTOs/Services/Interfaces` da documentação era sugestão |
+| 3 | **Política de autorização padrão** (`FallbackPolicy`): todo endpoint exige autenticação, salvo `[AllowAnonymous]` | Seguro por padrão: esquecer um `[Authorize]` não expõe dados |
+| 3 | Hash de senha com `PasswordHasher` do ASP.NET Core Identity (PBKDF2), sem adotar o Identity completo | Algoritmo testado e mantido pela Microsoft, sem trazer tabelas e conceitos desnecessários |
+| 3 | Login com resposta idêntica para e-mail inexistente e senha errada, inclusive no tempo de resposta (hash fictício) | Evita a enumeração de contas |
+| 3 | Rate limiting nativo (`Microsoft.AspNetCore.RateLimiting`) por IP em login, cadastro e recuperação de senha, configurável | Proteção contra força bruta e abuso de envio de e-mails. Atrás de proxy reverso será preciso habilitar `ForwardedHeaders` |
+| 3 | `GET /api/candidates/me` e `GET /api/companies/me` (somente leitura) antecipados da Etapa 4 | Necessários para testar a autorização por perfil e alimentar os painéis iniciais |
+| 3 | Sem revogação de JWT no MVP: o logout descarta o token no cliente e a redefinição de senha não invalida tokens já emitidos (validade de 60 min) | Mantém a API stateless. Evolução possível: `SecurityStamp` no usuário validado a cada requisição |
+| 3 | Sessão no `localStorage`, com o token enviado apenas a URLs da própria API e encerramento automático na expiração ou em respostas 401 | Simplicidade no SPA. O risco de XSS é mitigado pelo escape padrão do Angular e pela ausência de HTML dinâmico |
+| 3 | `returnUrl` aceito apenas para caminhos internos (`/…`, nunca `//…`) | Evita *open redirect* após o login |

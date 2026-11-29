@@ -1,0 +1,74 @@
+// Estilos compartilhados pelos formulários de autenticação.
+.auth-form {
+  display: grid;
+  gap: 4px;
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+.auth-form__row {
+  display: flex;
+  justify-content: flex-end;
+  margin: -8px 0 8px;
+  font: var(--mat-sys-body-medium);
+}
+
+.auth-form__submit {
+  width: 100%;
+  height: 48px;
+  margin-top: 8px;
+  font-size: 1rem;
+}
+
+.auth-form__submit mat-progress-spinner {
+  display: inline-block;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+
+.auth-form__footer {
+  margin: 24px 0 0;
+  text-align: center;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.auth-form__footer a,
+.auth-form__row a {
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.alert {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  border-radius: var(--va-radius-sm);
+  font: var(--mat-sys-body-medium);
+
+  mat-icon {
+    flex: none;
+  }
+
+  &--error {
+    background: var(--mat-sys-error-container);
+    color: var(--mat-sys-on-error-container);
+  }
+
+  &--info {
+    background: var(--va-brand-primary-soft);
+    color: #0b3b37;
+  }
+
+  &--success {
+    background: #e3f4ea;
+    color: #14532d;
+  }
+}

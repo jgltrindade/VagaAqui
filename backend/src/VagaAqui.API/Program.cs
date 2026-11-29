@@ -1,10 +1,13 @@
 using VagaAqui.API.Extensions;
+using VagaAqui.Application;
 using VagaAqui.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddApiServices(builder.Configuration, builder.Environment);
-builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddApiSecurity(builder.Configuration);
+builder.Services.AddApplication(builder.Configuration);
+builder.Services.AddInfrastructure(builder.Configuration, builder.Environment);
 
 var app = builder.Build();
 
@@ -32,6 +35,8 @@ else
 }
 
 app.UseCors(ServiceCollectionExtensions.FrontendCorsPolicy);
+app.UseRateLimiter();
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 

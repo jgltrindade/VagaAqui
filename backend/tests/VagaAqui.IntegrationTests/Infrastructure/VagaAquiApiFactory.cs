@@ -1,8 +1,11 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using VagaAqui.Application.Interfaces;
 using VagaAqui.Infrastructure.Data;
 
 namespace VagaAqui.IntegrationTests.Infrastructure;
@@ -24,11 +27,34 @@ public sealed class VagaAquiApiFactory : WebApplicationFactory<Program>, IAsyncL
         "Banco de testes não configurado. Defina ConnectionStrings:Test (user-secrets do projeto de testes) " +
         "ou a variável VAGAAQUI_TEST_CONNECTION. Veja o README.";
 
+    public const string FrontendBaseUrl = "http://frontend.test";
+    public const string JwtIssuer = "VagaAqui.Api";
+    public const string JwtAudience = "VagaAqui.Web";
+
+    /// <summary>Chave de assinatura gerada a cada execução (nunca versionada).</summary>
+    public static readonly string JwtSigningKey = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(48));
+
+    /// <summary>E-mails "enviados" pela API durante os testes.</summary>
+    public FakeEmailSender Emails { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Default", ConnectionString ?? "server=unconfigured;database=vagaaqui_test");
         builder.UseSetting("Cors:AllowedOrigins:0", "http://localhost:4200");
+        builder.UseSetting("App:FrontendBaseUrl", FrontendBaseUrl);
+        builder.UseSetting("Jwt:Issuer", JwtIssuer);
+        builder.UseSetting("Jwt:Audience", JwtAudience);
+        builder.UseSetting("Jwt:SigningKey", JwtSigningKey);
+        // Limites altos: todos os testes compartilham o mesmo "IP". O teste de 429 reduz o limite localmente.
+        builder.UseSetting("RateLimiting:AuthPermitLimit", "10000");
+        builder.UseSetting("RateLimiting:PasswordResetPermitLimit", "10000");
+
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IEmailSender>();
+            services.AddSingleton<IEmailSender>(Emails);
+        });
     }
 
     public async ValueTask InitializeAsync()

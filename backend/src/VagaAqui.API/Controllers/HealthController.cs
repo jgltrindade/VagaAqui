@@ -6,6 +6,7 @@ namespace VagaAqui.API.Controllers;
 
 [ApiController]
 [Route("api/health")]
+[Microsoft.AspNetCore.Authorization.AllowAnonymous]
 [Produces("application/json")]
 public sealed class HealthController(AppDbContext dbContext) : ControllerBase
 {

@@ -2,7 +2,7 @@
 
 Plataforma web de vagas de emprego **presenciais** com **busca geográfica**: o candidato informa um endereço, usa a localização atual ou clica no mapa e vê as oportunidades dentro do raio escolhido.
 
-> **Status:** em desenvolvimento. Etapa 2 (estrutura e banco de dados) concluída.
+> **Status:** em desenvolvimento. Etapas 2 (estrutura e banco de dados) e 3 (autenticação) concluídas.
 > Planejamento e decisões técnicas em [`docs/PLANEJAMENTO.md`](docs/PLANEJAMENTO.md); requisitos em [`docs/DOCUMENTACAO.md`](docs/DOCUMENTACAO.md).
 
 ## Stack
@@ -75,12 +75,23 @@ dotnet user-secrets set "ConnectionStrings:Default" "server=localhost;port=3306;
 dotnet user-secrets set "ConnectionStrings:Test" "server=localhost;port=3306;database=vagaaqui_test;user=vagaaqui;password=SUA_SENHA" --project tests/VagaAqui.IntegrationTests
 ```
 
-Em outros ambientes, use variáveis de ambiente, como `ConnectionStrings__Default` e `Cors__AllowedOrigins__0`.
+Gere também a chave de assinatura dos tokens JWT, um valor aleatório de 384 bits que nunca vai para o Git:
+
+```powershell
+$b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); dotnet user-secrets set "Jwt:SigningKey" ([Convert]::ToBase64String($b)) --project src/VagaAqui.API
+```
+
+Em outros ambientes, use variáveis de ambiente, como `ConnectionStrings__Default`, `Jwt__SigningKey` e `Cors__AllowedOrigins__0`.
 
 | Chave | Descrição |
 |---|---|
 | `ConnectionStrings:Default` | Banco da aplicação (**obrigatória**) |
+| `Jwt:SigningKey` | Chave HMAC dos tokens, com no mínimo 32 caracteres (**obrigatória**, secreta) |
+| `Jwt:Issuer`, `Jwt:Audience`, `Jwt:ExpirationMinutes` | Emissor, público e validade dos tokens (padrão: 60 min) |
+| `App:FrontendBaseUrl` | Endereço do frontend usado nos links enviados por e-mail (**obrigatória**) |
 | `Cors:AllowedOrigins` | Origens autorizadas a chamar a API. Em `Development`, qualquer `localhost` também é aceito |
+| `Email:Smtp:*` | Servidor SMTP (`Host`, `Port`, `EnableSsl`, `UserName`, `Password`, `FromAddress`). **Obrigatório em produção.** Fora de produção, sem SMTP, os e-mails, inclusive o link de redefinição de senha, aparecem no log da API |
+| `RateLimiting:*` | Limite de tentativas por IP: login e cadastro (10/min) e recuperação de senha (5 a cada 15 min) |
 
 ## 3. Executar o backend
 
@@ -124,6 +135,21 @@ Os testes de integração rodam contra o banco real `vagaaqui_test`, que é **ap
 cd frontend
 npm test -- --watch=false
 ```
+
+## Autenticação e perfis
+
+| Endpoint | Acesso | Descrição |
+|---|---|---|
+| `POST /api/auth/register` | Público | Cria conta de candidato (`fullName`) ou de empresa (`legalName`, `tradeName`) e já retorna o token |
+| `POST /api/auth/login` | Público | Retorna o token JWT, válido por 60 min |
+| `POST /api/auth/forgot-password` | Público | Envia o link de redefinição, válido por 30 min e de uso único. A resposta é a mesma, exista ou não a conta |
+| `POST /api/auth/reset-password` | Público | Define a nova senha com o token do link |
+| `GET /api/candidates/me` | Candidato | Perfil do candidato autenticado |
+| `GET /api/companies/me` | Empresa | Perfil da empresa autenticada |
+
+- Todo endpoint exige autenticação por padrão. Os públicos são marcados explicitamente.
+- Senhas são guardadas com PBKDF2 (HMAC-SHA512, 100 mil iterações, salt aleatório). Os tokens de redefinição são guardados só como hash SHA-256.
+- O frontend guarda a sessão no `localStorage`, envia o token apenas para a API do VagaAqui e encerra a sessão sozinho quando o token expira ou é recusado.
 
 ## Serviços externos
 

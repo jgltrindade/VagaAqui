@@ -18,6 +18,7 @@ public sealed class GlobalExceptionHandler(
         var (status, title, detail) = exception switch
         {
             ValidationException => (StatusCodes.Status400BadRequest, "Dados inválidos", exception.Message),
+            UnauthorizedException => (StatusCodes.Status401Unauthorized, "Não autorizado", exception.Message),
             NotFoundException => (StatusCodes.Status404NotFound, "Recurso não encontrado", exception.Message),
             ForbiddenException => (StatusCodes.Status403Forbidden, "Acesso negado", exception.Message),
             ConflictException => (StatusCodes.Status409Conflict, "Conflito", exception.Message),

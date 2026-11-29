@@ -1,6 +1,8 @@
 using System.Reflection;
 using System.Text.Json.Serialization;
+using Microsoft.OpenApi;
 using VagaAqui.API.Middlewares;
+using VagaAqui.API.Swagger;
 
 namespace VagaAqui.API.Extensions;
 
@@ -54,6 +56,15 @@ public static class ServiceCollectionExtensions
 
             var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
             options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, xmlFile));
+
+            options.AddSecurityDefinition(AuthorizationOperationFilter.SchemeName, new OpenApiSecurityScheme
+            {
+                Type = SecuritySchemeType.Http,
+                Scheme = "bearer",
+                BearerFormat = "JWT",
+                Description = "Token de acesso obtido em /api/auth/login ou /api/auth/register.",
+            });
+            options.OperationFilter<AuthorizationOperationFilter>();
         });
 
         return services;

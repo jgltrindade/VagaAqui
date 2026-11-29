@@ -1,21 +1,53 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDividerModule } from '@angular/material/divider';
+import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
+import { Router, RouterLink } from '@angular/router';
+import { AuthService, homeUrlFor } from '../../../core/services/auth.service';
+import { NotificationService } from '../../../core/services/notification.service';
 import { Logo } from '../logo/logo';
 
 /**
- * Cabeçalho global. A navegação (busca, mapa, login, painéis) é adicionada
- * conforme cada funcionalidade é implementada, para não exibir links sem destino.
+ * Cabeçalho global. Links de busca e mapa entram quando essas funcionalidades existirem,
+ * para não exibir navegação sem destino.
  */
 @Component({
   selector: 'va-app-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Logo],
+  imports: [RouterLink, MatButtonModule, MatDividerModule, MatIconModule, MatMenuModule, Logo],
   template: `
     <header class="header">
       <div class="header__inner va-container">
         <a routerLink="/" class="header__brand" aria-label="VagaAqui — página inicial">
           <va-logo />
         </a>
+
+        <nav class="header__actions" aria-label="Conta">
+          @if (user(); as u) {
+            <button mat-button class="header__user" [matMenuTriggerFor]="accountMenu" aria-label="Menu da conta">
+              <span class="header__avatar" aria-hidden="true">{{ initial() }}</span>
+              <span class="header__name">{{ u.displayName }}</span>
+              <mat-icon iconPositionEnd>expand_more</mat-icon>
+            </button>
+            <mat-menu #accountMenu="matMenu" xPosition="before">
+              <div class="menu__info">
+                <strong>{{ u.displayName }}</strong>
+                <small>{{ u.role === 'Company' ? 'Conta de empresa' : 'Conta de candidato' }}</small>
+              </div>
+              <mat-divider />
+              <a mat-menu-item [routerLink]="dashboardUrl()">
+                <mat-icon>dashboard</mat-icon> Meu painel
+              </a>
+              <button mat-menu-item type="button" (click)="logout()">
+                <mat-icon>logout</mat-icon> Sair
+              </button>
+            </mat-menu>
+          } @else {
+            <a mat-button routerLink="/entrar">Entrar</a>
+            <a mat-flat-button routerLink="/cadastro">Criar conta</a>
+          }
+        </nav>
       </div>
     </header>
   `,
@@ -31,12 +63,53 @@ import { Logo } from '../logo/logo';
     .header__inner {
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      gap: 16px;
       height: var(--va-header-height);
     }
-    .header__brand {
-      text-decoration: none;
-      border-radius: 8px;
+    .header__brand { text-decoration: none; border-radius: 8px; }
+    .header__actions { display: flex; align-items: center; gap: 8px; }
+    .header__user { padding-inline: 8px; }
+    .header__avatar {
+      display: inline-grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      margin-right: 8px;
+      border-radius: 50%;
+      background: var(--va-brand-primary);
+      color: #fff;
+      font-weight: 700;
+    }
+    .header__name {
+      max-width: 180px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+    .menu__info { display: grid; padding: 12px 16px; gap: 2px; }
+    .menu__info small { color: var(--mat-sys-on-surface-variant); }
+    @media (max-width: 600px) {
+      .header__name { display: none; }
     }
   `,
 })
-export class AppHeader {}
+export class AppHeader {
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly notifications = inject(NotificationService);
+
+  protected readonly user = this.auth.user;
+  protected readonly initial = computed(() => this.user()?.displayName.charAt(0).toUpperCase() ?? '');
+  protected readonly dashboardUrl = computed(() => {
+    const role = this.auth.role();
+    return role ? homeUrlFor(role) : '/';
+  });
+
+  protected logout(): void {
+    this.auth.logout();
+    this.notifications.info('Você saiu da sua conta.');
+    void this.router.navigateByUrl('/');
+  }
+}

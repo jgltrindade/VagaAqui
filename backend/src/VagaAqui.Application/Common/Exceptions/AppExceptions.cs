@@ -1,5 +1,8 @@
 namespace VagaAqui.Application.Common.Exceptions;
 
+/// <summary>Credenciais inválidas ou sessão ausente (HTTP 401).</summary>
+public class UnauthorizedException(string message) : Exception(message);
+
 /// <summary>Recurso inexistente ou não pertencente ao usuário autenticado (HTTP 404).</summary>
 public class NotFoundException(string message) : Exception(message);
 
