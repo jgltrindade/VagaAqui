@@ -2,7 +2,7 @@
 
 Plataforma web de vagas de emprego **presenciais** com **busca geográfica**: o candidato informa um endereço, usa a localização atual ou clica no mapa e vê as oportunidades dentro do raio escolhido.
 
-> **Status:** em desenvolvimento. Etapas 2 (estrutura e banco), 3 (autenticação) e 4 (empresas, estabelecimentos, vagas e perfis) concluídas.
+> **Status:** em desenvolvimento. Etapas 2 a 5 concluídas: estrutura e banco, autenticação, empresas/vagas/perfis e busca geográfica. Próxima: candidaturas e favoritos.
 > Planejamento e decisões técnicas em [`docs/PLANEJAMENTO.md`](docs/PLANEJAMENTO.md); requisitos em [`docs/DOCUMENTACAO.md`](docs/DOCUMENTACAO.md).
 
 ## Stack
@@ -91,7 +91,7 @@ Em outros ambientes, use variáveis de ambiente, como `ConnectionStrings__Defaul
 | `App:FrontendBaseUrl` | Endereço do frontend usado nos links enviados por e-mail (**obrigatória**) |
 | `Cors:AllowedOrigins` | Origens autorizadas a chamar a API. Em `Development`, qualquer `localhost` também é aceito |
 | `Email:Smtp:*` | Servidor SMTP (`Host`, `Port`, `EnableSsl`, `UserName`, `Password`, `FromAddress`). **Obrigatório em produção.** Fora de produção, sem SMTP, os e-mails, inclusive o link de redefinição de senha, aparecem no log da API |
-| `RateLimiting:*` | Limite de requisições por IP: login e cadastro (10/min), recuperação de senha (5 a cada 15 min) e geocodificação (30/min) |
+| `RateLimiting:*` | Limite de requisições por IP: login e cadastro (10/min), recuperação de senha (5 a cada 15 min), geocodificação (30/min) e buscas (120/min) |
 | `Storage:RootPath` | Pasta dos currículos e logotipos (padrão: `storage`, relativa à API e ignorada pelo Git) |
 | `Geocoding:Nominatim:Contact` | Contato (URL ou e-mail) incluído no User-Agent enviado ao Nominatim, exigido pela política de uso. Configure em produção |
 
@@ -172,6 +172,26 @@ npm test -- --watch=false
 - Todo endpoint exige autenticação por padrão. Os públicos são marcados explicitamente.
 - Senhas são guardadas com PBKDF2 (HMAC-SHA512, 100 mil iterações, salt aleatório). Os tokens de redefinição são guardados só como hash SHA-256.
 - O frontend guarda a sessão no `localStorage`, envia o token apenas para a API do VagaAqui e encerra a sessão sozinho quando o token expira ou é recusado.
+
+## Busca de vagas
+
+| Endpoint | Descrição |
+|---|---|
+| `GET /api/jobs` | Busca tradicional: `keyword`, `title` (cargo), `city`, `categoryId`, `contractTypes`, `experienceLevels`, `salaryFrom`, `salaryTo`, `publishedWithinDays`, `page`, `pageSize`. Ordena das mais recentes para as mais antigas |
+| `GET /api/jobs/nearby` | Busca por proximidade: `latitude`, `longitude` e `radiusKm` (1, 3, 5, 10, 15, 25 ou 50), mais os mesmos filtros. Ordena pela menor distância |
+| `GET /api/jobs/map` | Marcadores das vagas numa área visível do mapa (`minLatitude`, `maxLatitude`, `minLongitude`, `maxLongitude`), até 300. Usado no mapa da página inicial |
+
+Exemplo: `GET /api/jobs/nearby?latitude=-27.595&longitude=-48.548&radiusKm=5&contractTypes=Clt`
+
+**Como funciona a busca por raio**
+1. A API valida as coordenadas e o raio.
+2. Calcula o retângulo que envolve o círculo do raio e filtra no banco, usando o índice de latitude/longitude, apenas vagas publicadas, dentro do prazo e com localização válida.
+3. Calcula a distância de Haversine (em linha reta) só para essas candidatas e descarta as que ficam fora do círculo, como as dos cantos do retângulo.
+4. Ordena pela menor distância e pagina.
+
+A palavra-chave ignora acentos e maiúsculas: "pao" encontra "Pão". Curingas digitados (`%`, `_`) são tratados como texto comum.
+
+**No frontend** (`/mapa`), o ponto de referência pode vir de um endereço (geocodificado pela API), da localização atual (com permissão do navegador) ou de um clique no mapa. A lista e os marcadores do mapa vêm da mesma coleção de resultados. Clicar num card centraliza e destaca o marcador; clicar num marcador destaca o card. A busca fica na URL, então pode ser compartilhada e o "voltar" do navegador a restaura. No celular, um botão alterna entre lista e mapa.
 
 ## Empresas, vagas e candidatos
 

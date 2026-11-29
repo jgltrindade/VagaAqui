@@ -48,6 +48,7 @@ public sealed class VagaAquiApiFactory : WebApplicationFactory<Program>, IAsyncL
     {
         builder.UseSetting("Storage:RootPath", StorageRoot);
         builder.UseSetting("RateLimiting:GeocodingPermitLimit", "10000");
+        builder.UseSetting("RateLimiting:SearchPermitLimit", "10000");
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Default", ConnectionString ?? "server=unconfigured;database=vagaaqui_test");
         builder.UseSetting("Cors:AllowedOrigins:0", "http://localhost:4200");

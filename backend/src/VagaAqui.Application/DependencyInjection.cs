@@ -24,6 +24,7 @@ public static class DependencyInjection
         services.AddScoped<ICompanyService, CompanyService>();
         services.AddScoped<IEstablishmentService, EstablishmentService>();
         services.AddScoped<IJobService, JobService>();
+        services.AddScoped<IJobSearchService, JobSearchService>();
         services.AddScoped<IGeocodingService, CachedGeocodingService>();
 
         return services;

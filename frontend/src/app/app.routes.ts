@@ -8,6 +8,23 @@ export const routes: Routes = [
     loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage),
   },
 
+  // Busca (pública)
+  {
+    path: 'mapa',
+    title: 'Vagas perto de você · VagaAqui',
+    loadComponent: () => import('./features/map-search/map-search.page').then((m) => m.MapSearchPage),
+  },
+  {
+    path: 'vagas',
+    title: 'Buscar vagas · VagaAqui',
+    loadComponent: () => import('./features/jobs/job-search/job-search.page').then((m) => m.JobSearchPage),
+  },
+  {
+    path: 'vagas/:id',
+    title: 'Vaga · VagaAqui',
+    loadComponent: () => import('./features/jobs/job-details/job-details.page').then((m) => m.JobDetailsPage),
+  },
+
   // Autenticação
   {
     path: 'entrar',

@@ -90,6 +90,15 @@ a {
   padding-inline: clamp(16px, 4vw, 32px);
 }
 
+.va-visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .va-skip-link {
   position: absolute;
   left: 16px;
@@ -149,6 +158,81 @@ a {
 
 .leaflet-container {
   font-family: inherit;
+}
+
+// Ponto de referência da busca (endereço, localização atual ou clique no mapa)
+.va-reference {
+  position: relative;
+
+  .va-reference__dot {
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    background: #2563eb;
+    border: 3px solid #fff;
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
+  }
+
+  .va-reference__pulse {
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    background: rgb(37 99 235 / 0.25);
+    animation: va-pulse 2s ease-out infinite;
+  }
+}
+
+@keyframes va-pulse {
+  from { transform: scale(0.6); opacity: 1; }
+  to { transform: scale(1.6); opacity: 0; }
+}
+
+// Popups das vagas no mapa
+.va-popup {
+  font: 14px/1.4 'Plus Jakarta Sans', system-ui, sans-serif;
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 8px;
+  }
+
+  li {
+    display: grid;
+  }
+
+  a {
+    color: #0f766e;
+    font-weight: 700;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  span,
+  .va-popup__place {
+    color: #4b5563;
+    font-size: 13px;
+  }
+
+  .va-popup__count {
+    margin: 0 0 8px;
+    font-weight: 700;
+  }
+
+  .va-popup__place {
+    margin: 8px 0 0;
+  }
+
+  .va-popup__distance {
+    margin: 2px 0 0;
+    color: #9a3412;
+    font-weight: 600;
+  }
 }
 
 // Snackbars de feedback (NotificationService)

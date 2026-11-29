@@ -1,0 +1,81 @@
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
+import { RouterLink } from '@angular/router';
+import { CONTRACT_TYPE_LABELS, EXPERIENCE_LEVEL_LABELS } from '../../../core/models/labels';
+import { JobSummary } from '../../../core/models/search.model';
+import { DistancePipe, RelativeDatePipe, SalaryPipe } from '../../pipes/format.pipes';
+
+/** Card de vaga das listagens. Na busca por mapa, mostra a distância e sincroniza a seleção com o mapa. */
+@Component({
+  selector: 'va-job-card',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, MatIconModule, SalaryPipe, DistancePipe, RelativeDatePipe],
+  host: {
+    '[class.is-selected]': 'selected()',
+    '[attr.data-job-id]': 'job().id',
+  },
+  template: `
+    <article class="card" (click)="select.emit(job().id)" (keydown.enter)="select.emit(job().id)">
+      <div class="card__top">
+        <div class="card__icon" aria-hidden="true"><mat-icon>{{ job().categoryIcon }}</mat-icon></div>
+        <div class="card__heading">
+          <h3><a [routerLink]="['/vagas', job().id]" (click)="$event.stopPropagation()">{{ job().title }}</a></h3>
+          <p class="card__company">{{ job().companyName }}</p>
+        </div>
+        @if (job().distanceKm !== null) {
+          <span class="card__distance" [attr.aria-label]="'Distância: ' + (job().distanceKm | distance)">
+            <mat-icon inline>near_me</mat-icon>{{ job().distanceKm | distance }}
+          </span>
+        }
+      </div>
+      <p class="card__location"><mat-icon inline>location_on</mat-icon> {{ job().neighborhood }}, {{ job().city }} - {{ job().state }}</p>
+      <ul class="card__tags" aria-label="Detalhes">
+        <li>{{ contract() }}</li>
+        <li>{{ level() }}</li>
+        <li class="card__salary">{{ job().salaryMin | salary: job().salaryMax }}</li>
+      </ul>
+      <p class="card__date">Publicada {{ job().publishedAt | relativeDate }}</p>
+    </article>
+  `,
+  styles: `
+    :host { display: block; }
+    .card {
+      padding: 16px;
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: var(--va-radius-md);
+      background: var(--mat-sys-surface-container-lowest);
+      cursor: pointer;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .card:hover { border-color: var(--va-brand-primary); box-shadow: var(--va-shadow-md); }
+    :host(.is-selected) .card { border-color: var(--va-brand-accent); box-shadow: 0 0 0 2px var(--va-brand-accent); }
+    .card__top { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: start; }
+    .card__icon {
+      display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--va-radius-sm);
+      background: var(--va-brand-primary-soft); color: var(--va-brand-primary);
+    }
+    h3 { margin: 0; font: var(--mat-sys-title-medium); font-weight: 700; line-height: 1.25; }
+    h3 a { color: var(--mat-sys-on-surface); text-decoration: none; }
+    h3 a:hover, h3 a:focus-visible { color: var(--va-brand-primary); text-decoration: underline; }
+    .card__company { margin: 2px 0 0; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-medium); }
+    .card__distance {
+      display: inline-flex; align-items: center; gap: 2px; padding: 4px 10px; border-radius: 999px;
+      background: color-mix(in srgb, var(--va-brand-accent) 12%, transparent); color: #9a3412;
+      font: var(--mat-sys-label-large); font-weight: 700; white-space: nowrap;
+    }
+    .card__location { display: flex; align-items: center; gap: 4px; margin: 12px 0 8px; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-medium); }
+    .card__tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+    .card__tags li { padding: 2px 10px; border-radius: 999px; background: var(--mat-sys-surface-container-high); font: var(--mat-sys-label-medium); }
+    .card__tags .card__salary { background: #e3f4ea; color: #14532d; font-weight: 600; }
+    .card__date { margin: 10px 0 0; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-small); }
+  `,
+})
+export class JobCard {
+  readonly job = input.required<JobSummary>();
+  readonly selected = input(false);
+  readonly select = output<number>();
+
+  readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+  protected readonly contract = computed(() => CONTRACT_TYPE_LABELS[this.job().contractType]);
+  protected readonly level = computed(() => EXPERIENCE_LEVEL_LABELS[this.job().experienceLevel]);
+}

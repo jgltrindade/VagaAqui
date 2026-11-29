@@ -3,7 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
-import { Router, RouterLink } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService, homeUrlFor } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { Logo } from '../logo/logo';
@@ -15,13 +15,20 @@ import { Logo } from '../logo/logo';
 @Component({
   selector: 'va-app-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatButtonModule, MatDividerModule, MatIconModule, MatMenuModule, Logo],
+  imports: [RouterLink, RouterLinkActive, MatButtonModule, MatDividerModule, MatIconModule, MatMenuModule, Logo],
   template: `
     <header class="header">
       <div class="header__inner va-container">
         <a routerLink="/" class="header__brand" aria-label="VagaAqui — página inicial">
           <va-logo />
         </a>
+
+        <nav class="header__nav" aria-label="Principal">
+          <a routerLink="/mapa" routerLinkActive="is-active"><mat-icon>map</mat-icon><span>Mapa de vagas</span></a>
+          <a routerLink="/vagas" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }">
+            <mat-icon>search</mat-icon><span>Buscar vagas</span>
+          </a>
+        </nav>
 
         <nav class="header__actions" aria-label="Conta">
           @if (user(); as u) {
@@ -68,6 +75,17 @@ import { Logo } from '../logo/logo';
       height: var(--va-header-height);
     }
     .header__brand { text-decoration: none; border-radius: 8px; }
+    .header__nav { display: flex; gap: 4px; margin-right: auto; margin-left: 16px; }
+    .header__nav a {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: var(--va-radius-sm);
+      color: var(--mat-sys-on-surface-variant); text-decoration: none; font: var(--mat-sys-label-large);
+    }
+    .header__nav a:hover { background: var(--mat-sys-surface-container); }
+    .header__nav a.is-active { color: var(--va-brand-primary); background: var(--va-brand-primary-soft); }
+    @media (max-width: 700px) {
+      .header__nav { margin-left: 4px; }
+      .header__nav span { display: none; }
+    }
     .header__actions { display: flex; align-items: center; gap: 8px; }
     .header__user { padding-inline: 8px; }
     .header__avatar {

@@ -1,7 +1,7 @@
 # VagaAqui — Planejamento técnico (ETAPA 1)
 
 **Data:** 28/11/2026
-**Status:** aprovado em 28/11/2026, com as propostas 7.1 a 7.4 aceitas. Etapas 2, 3 e 4 concluídas; próxima: Etapa 5 (busca geográfica).
+**Status:** aprovado em 28/11/2026, com as propostas 7.1 a 7.4 aceitas. Etapas 2 a 5 concluídas; próxima: Etapa 6 (candidaturas e favoritos).
 **Referência principal:** `docs/DOCUMENTACAO.md`
 
 ---
@@ -366,3 +366,11 @@ Chat, IA, recomendações, pagamentos, assinaturas, avaliações, transporte pú
 | 4 | Mapa com Leaflet sem wrapper e marcadores em SVG (`divIcon`) | Evita dependência extra e o problema conhecido dos caminhos de ícones do Leaflet em bundlers |
 | 4 | Orçamento do bundle inicial ajustado para 700 kB (aviso) | Angular Material e CDK no cabeçalho e nas notificações somam ~230 kB, necessários em toda página. Transferência real: ~133 kB |
 | 4 | Seed com coordenadas fixas e domínio `.test` | Não consome a cota do Nominatim e não usa e-mails que possam existir |
+| 5 | Busca por raio: pré-filtro com retângulo envolvente no SQL (índice de lat/lng) e Haversine em memória só para as candidatas | Conforme o plano. A função `RankByDistance` é pura e testada de forma isolada, inclusive para os cantos do retângulo, que precisam ser descartados |
+| 5 | **Provider MySQL (R1), dois achados:** `string.Contains` vira `LOCATE()`, que diferencia acentos, e `EF.Functions.Like` com escape `\` gera SQL inválido. Solução: `LIKE` com escape `!` | O `LIKE` respeita a collation `utf8mb4_0900_ai_ci` ("pao" encontra "Pão"). Coberto por testes de integração com acentos e curingas |
+| 5 | Lista e mapa vêm da mesma coleção (`MapSearchStore.items`). Os marcadores são derivados dela e agrupados por estabelecimento, e "carregar mais" atualiza os dois | Garante que mapa e listagem mostram sempre os mesmos resultados, sem marcadores sobrepostos no mesmo endereço |
+| 5 | `GET /api/jobs/map` usado no mapa de exploração da página inicial (vagas da área visível, até 300), com recarga por debounce ao mover o mapa | Visitantes veem as vagas no mapa sem precisar definir ponto ou raio |
+| 5 | Estado da busca na URL (`/mapa?lat&lng&raio&…`), em português | Links compartilháveis, botão "voltar" do navegador e chegada a partir da página inicial e dos detalhes da vaga |
+| 5 | Geocodificação no frontend só ao confirmar (Enter/botão), com cache por sessão e remoção de lugares duplicados. Filtros e palavra-chave com debounce | Política de uso do Nominatim (sem autocomplete). O Nominatim devolve o mesmo bairro duas vezes (bairro e limite administrativo) |
+| 5 | Enquadramento do mapa adiado quando ele está oculto (visão "Lista" no celular) | Encontrado na verificação no navegador: com tamanho zero, o Leaflet calculava um zoom errado |
+| 5 | Rate limiting das buscas públicas (120/min por IP) | Proteção contra abuso, já que as buscas não exigem login |

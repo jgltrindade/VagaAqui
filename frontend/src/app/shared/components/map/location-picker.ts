@@ -35,6 +35,8 @@ import { DEFAULT_CENTER, addOsmTiles, pinIcon } from './map-config';
 export class LocationPicker implements OnDestroy {
   readonly position = input<GeoPoint | null>(null);
   readonly ariaLabel = input('Mapa: clique para marcar o local');
+  /** Somente exibição (detalhes da vaga): sem clique nem arraste. */
+  readonly readonly = input(false);
   readonly positionChange = output<GeoPoint>();
 
   private readonly mapElement = viewChild.required<ElementRef<HTMLDivElement>>('mapElement');
@@ -59,7 +61,11 @@ export class LocationPicker implements OnDestroy {
       this.position() ? 17 : 12,
     );
     addOsmTiles(this.map);
-    this.map.on('click', (event: L.LeafletMouseEvent) => this.select(event.latlng));
+    if (this.readonly()) {
+      this.map.scrollWheelZoom.disable();
+    } else {
+      this.map.on('click', (event: L.LeafletMouseEvent) => this.select(event.latlng));
+    }
 
     // O mapa pode nascer oculto (abas, layout responsivo): recalcula o tamanho quando o contêiner muda.
     this.resizeObserver = new ResizeObserver(() => this.map?.invalidateSize());
@@ -85,7 +91,12 @@ export class LocationPicker implements OnDestroy {
 
     const latlng = L.latLng(point.latitude, point.longitude);
     if (!this.marker) {
-      this.marker = L.marker(latlng, { icon: pinIcon('accent'), draggable: true, keyboard: true, title: 'Local do estabelecimento' })
+      this.marker = L.marker(latlng, {
+        icon: pinIcon('accent'),
+        draggable: !this.readonly(),
+        keyboard: !this.readonly(),
+        title: 'Local de trabalho',
+      })
         .addTo(this.map)
         .on('dragend', () => this.select(this.marker!.getLatLng()));
     } else {

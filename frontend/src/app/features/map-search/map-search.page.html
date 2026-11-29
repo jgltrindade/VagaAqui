@@ -1,0 +1,158 @@
+<div class="search" [attr.data-view]="view()">
+  <aside class="search__panel" aria-label="Busca e resultados">
+    <div class="search__controls">
+      <h1>Vagas perto de você</h1>
+
+      <form class="address" (submit)="$event.preventDefault(); searchAddress()" role="search">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-icon matPrefix>location_on</mat-icon>
+          <mat-label>Endereço, bairro ou cidade</mat-label>
+          <input matInput [formControl]="addressControl" autocomplete="street-address" maxlength="200" />
+          <button mat-icon-button matSuffix type="submit" [disabled]="searchingAddress()" aria-label="Buscar endereço">
+            @if (searchingAddress()) {
+              <mat-progress-spinner mode="indeterminate" diameter="20" />
+            } @else {
+              <mat-icon>search</mat-icon>
+            }
+          </button>
+        </mat-form-field>
+      </form>
+
+      <div class="place-actions">
+        <button mat-stroked-button type="button" (click)="useMyLocation()" [disabled]="locating()">
+          @if (locating()) {
+            <mat-progress-spinner mode="indeterminate" diameter="18" />
+          } @else {
+            <mat-icon>my_location</mat-icon>
+          }
+          Usar minha localização
+        </button>
+        <span class="hint"><mat-icon inline>touch_app</mat-icon> ou clique no mapa</span>
+      </div>
+
+      @if (placeMessage(); as message) {
+        <p class="place-message" role="status">{{ message }}</p>
+      }
+      @if (suggestions().length > 0) {
+        <ul class="suggestions" aria-label="Locais encontrados">
+          @for (s of suggestions(); track $index) {
+            <li>
+              <button type="button" (click)="chooseSuggestion(s)">
+                <mat-icon>place</mat-icon>
+                <span>{{ s.displayName }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+
+      <div class="radius">
+        <span id="radius-label">Raio de busca</span>
+        <mat-button-toggle-group
+          [value]="store.radiusKm()"
+          (change)="onRadiusChange($event.value)"
+          aria-labelledby="radius-label"
+          hideSingleSelectionIndicator
+        >
+          @for (r of radii; track r) {
+            <mat-button-toggle [value]="r">{{ r }} km</mat-button-toggle>
+          }
+        </mat-button-toggle-group>
+      </div>
+
+      <mat-expansion-panel class="more-filters">
+        <mat-expansion-panel-header>
+          <mat-panel-title>
+            <mat-icon>tune</mat-icon> Filtros
+            @if (filtersCount() > 0) {
+              <span class="badge" [attr.aria-label]="filtersCount() + ' filtros ativos'">{{ filtersCount() }}</span>
+            }
+          </mat-panel-title>
+        </mat-expansion-panel-header>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="keyword">
+          <mat-label>Palavra-chave</mat-label>
+          <input matInput [formControl]="keywordControl" placeholder="Ex.: atendente, padaria" maxlength="100" />
+        </mat-form-field>
+        <va-job-filters [value]="store.filters()" (valueChange)="onFiltersChange($event)" />
+      </mat-expansion-panel>
+    </div>
+
+    <section class="results" aria-live="polite">
+      @if (!store.reference()) {
+        <div class="state">
+          <mat-icon>travel_explore</mat-icon>
+          <h2>Onde você quer trabalhar?</h2>
+          <p>Digite um endereço, use sua localização ou clique em qualquer ponto do mapa para ver as vagas presenciais ao redor.</p>
+        </div>
+      } @else if (store.loading()) {
+        <div class="state" role="status"><mat-progress-spinner mode="indeterminate" diameter="36" /> Buscando vagas…</div>
+      } @else if (store.error(); as error) {
+        <div class="state" role="alert">
+          <mat-icon>cloud_off</mat-icon>
+          <p>{{ error }}</p>
+          <button mat-stroked-button type="button" (click)="store.search()">Tentar novamente</button>
+        </div>
+      } @else if (store.total() === 0) {
+        <div class="state">
+          <mat-icon>search_off</mat-icon>
+          <h2>Nenhuma vaga em até {{ store.radiusKm() }} km</h2>
+          <p>Tente aumentar o raio, remover filtros ou buscar a partir de outro ponto.</p>
+          @if (nextRadius(); as r) {
+            <button mat-flat-button type="button" (click)="onRadiusChange(r)">Buscar em até {{ r }} km</button>
+          }
+        </div>
+      } @else {
+        <header class="results__header">
+          <strong>{{ store.total() }} {{ store.total() === 1 ? 'vaga' : 'vagas' }}</strong>
+          em até {{ store.radiusKm() }} km de <span class="results__place">{{ store.reference()?.label }}</span>
+          @if (store.items().length < store.total()) {
+            <small>Mostrando as {{ store.items().length }} mais próximas, também no mapa.</small>
+          }
+        </header>
+        <ul class="results__list">
+          @for (job of store.items(); track job.id) {
+            <li>
+              <va-job-card
+                [job]="job"
+                [selected]="store.selectedJobId() === job.id"
+                (select)="selectFromList($event)"
+                tabindex="0"
+              />
+            </li>
+          }
+        </ul>
+        @if (store.hasMore()) {
+          <button mat-stroked-button type="button" class="load-more" (click)="store.loadMore()" [disabled]="store.loadingMore()">
+            @if (store.loadingMore()) {
+              <mat-progress-spinner mode="indeterminate" diameter="18" />
+            }
+            Carregar mais vagas
+          </button>
+        }
+      }
+    </section>
+  </aside>
+
+  <section class="search__map" aria-label="Mapa">
+    <va-results-map
+      [reference]="store.reference()"
+      [radiusKm]="store.radiusKm()"
+      [groups]="store.groups()"
+      [selectedJobId]="store.selectedJobId()"
+      [selectionSource]="store.selectionSource()"
+      [searchVersion]="store.searchVersion()"
+      (pointPick)="onMapPick($event)"
+      (jobSelect)="selectFromMap($event)"
+    />
+    @if (store.loading()) {
+      <div class="map-loading" role="status"><mat-progress-spinner mode="indeterminate" diameter="28" /></div>
+    }
+  </section>
+
+  <nav class="view-toggle" aria-label="Alternar entre lista e mapa">
+    <mat-button-toggle-group [value]="view()" (change)="view.set($event.value)" hideSingleSelectionIndicator>
+      <mat-button-toggle value="list"><mat-icon>view_list</mat-icon> Lista</mat-button-toggle>
+      <mat-button-toggle value="map"><mat-icon>map</mat-icon> Mapa</mat-button-toggle>
+    </mat-button-toggle-group>
+  </nav>
+</div>

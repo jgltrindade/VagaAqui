@@ -1,0 +1,107 @@
+<section class="hero">
+  <div class="va-container hero__inner">
+    <div class="hero__copy">
+      <span class="eyebrow"><mat-icon inline>location_on</mat-icon> Vagas 100% presenciais</span>
+      <h1>Encontre trabalho perto de onde você está.</h1>
+      <p class="lead">
+        Digite um endereço, use sua localização ou toque no mapa e veja as oportunidades dentro do raio
+        que cabe na sua rotina, de 1 a 50 km.
+      </p>
+
+      <form class="hero__search" (submit)="$event.preventDefault(); searchNearby()" role="search">
+        <mat-icon aria-hidden="true">search</mat-icon>
+        <label class="va-visually-hidden" for="home-address">Endereço, bairro ou cidade</label>
+        <input id="home-address" [formControl]="address" placeholder="Endereço, bairro ou cidade" autocomplete="street-address" maxlength="200" />
+        <button mat-flat-button type="submit">Buscar vagas perto</button>
+      </form>
+      <div class="hero__alt">
+        <button mat-button type="button" (click)="useMyLocation()"><mat-icon>my_location</mat-icon> Usar minha localização</button>
+        <a mat-button routerLink="/vagas"><mat-icon>list</mat-icon> Ver todas as vagas</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="va-container block">
+  <header class="block__header">
+    <div>
+      <h2>Vagas no mapa</h2>
+      <p>Arraste e aproxime para explorar. Clique em um marcador para ver as vagas daquele local.</p>
+    </div>
+    <a mat-stroked-button routerLink="/mapa"><mat-icon>travel_explore</mat-icon> Buscar por raio</a>
+  </header>
+  <va-explore-map />
+</section>
+
+<section class="va-container block">
+  <header class="block__header">
+    <div>
+      <h2>Como funciona</h2>
+    </div>
+  </header>
+  <ol class="steps">
+    <li>
+      <mat-icon>pin_drop</mat-icon>
+      <h3>Escolha um ponto</h3>
+      <p>Seu endereço, sua localização atual ou qualquer lugar no mapa.</p>
+    </li>
+    <li>
+      <mat-icon>radar</mat-icon>
+      <h3>Defina o raio</h3>
+      <p>De 1 a 50 km. As vagas aparecem ordenadas da mais próxima para a mais distante.</p>
+    </li>
+    <li>
+      <mat-icon>task_alt</mat-icon>
+      <h3>Candidate-se</h3>
+      <p>Crie seu perfil, envie seu currículo e acompanhe o processo seletivo.</p>
+    </li>
+  </ol>
+</section>
+
+@if (categories().length > 0) {
+  <section class="va-container block">
+    <header class="block__header">
+      <div><h2>Categorias</h2></div>
+    </header>
+    <ul class="categories">
+      @for (c of categories(); track c.id) {
+        <li>
+          <a [routerLink]="['/vagas']" [queryParams]="{ categoria: c.id }">
+            <mat-icon>{{ c.icon }}</mat-icon>
+            <span>{{ c.name }}</span>
+          </a>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+<section class="va-container block">
+  <header class="block__header">
+    <div><h2>Vagas recentes</h2></div>
+    <a mat-button routerLink="/vagas">Ver todas <mat-icon iconPositionEnd>arrow_forward</mat-icon></a>
+  </header>
+  @if (recentJobs(); as jobs) {
+    @if (jobs.length === 0) {
+      <p class="empty">Nenhuma vaga publicada no momento.</p>
+    } @else {
+      <ul class="recent">
+        @for (job of jobs; track job.id) {
+          <li><va-job-card [job]="job" (select)="openJob($event)" /></li>
+        }
+      </ul>
+    }
+  } @else {
+    <p class="empty" role="status">Carregando vagas…</p>
+  }
+</section>
+
+<section class="companies">
+  <div class="va-container companies__inner">
+    <div>
+      <h2>Sua empresa contrata?</h2>
+      <p>Cadastre suas unidades, publique vagas presenciais e seja encontrado por quem mora perto.</p>
+    </div>
+    <a mat-flat-button routerLink="/cadastro" [queryParams]="{ perfil: 'empresa' }">Anunciar vagas grátis</a>
+  </div>
+</section>

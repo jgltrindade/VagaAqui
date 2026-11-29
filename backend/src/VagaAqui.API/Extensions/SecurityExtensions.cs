@@ -22,6 +22,9 @@ public static class RateLimitPolicies
 
     /// <summary>Geocodificação: protege a cota do serviço público Nominatim.</summary>
     public const string Geocoding = "geocoding";
+
+    /// <summary>Buscas públicas de vagas: limite generoso, apenas contra abuso.</summary>
+    public const string Search = "search";
 }
 
 /// <summary>Limites configuráveis em <c>RateLimiting</c> (ex.: valores mais altos nos testes).</summary>
@@ -35,6 +38,8 @@ public sealed class RateLimitingOptions
     public int PasswordResetWindowSeconds { get; set; } = 900;
     public int GeocodingPermitLimit { get; set; } = 30;
     public int GeocodingWindowSeconds { get; set; } = 60;
+    public int SearchPermitLimit { get; set; } = 120;
+    public int SearchWindowSeconds { get; set; } = 60;
 }
 
 public static class SecurityExtensions
@@ -94,6 +99,8 @@ public static class SecurityExtensions
                 context, limits.PasswordResetPermitLimit, TimeSpan.FromSeconds(limits.PasswordResetWindowSeconds)));
             options.AddPolicy(RateLimitPolicies.Geocoding, context => FixedWindowByIp(
                 context, limits.GeocodingPermitLimit, TimeSpan.FromSeconds(limits.GeocodingWindowSeconds)));
+            options.AddPolicy(RateLimitPolicies.Search, context => FixedWindowByIp(
+                context, limits.SearchPermitLimit, TimeSpan.FromSeconds(limits.SearchWindowSeconds)));
 
             options.OnRejected = async (context, cancellationToken) =>
             {

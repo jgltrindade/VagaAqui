@@ -1,6 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using VagaAqui.API.Auth;
+using VagaAqui.API.Extensions;
+using VagaAqui.Application.Common;
 using VagaAqui.Application.Jobs;
 
 namespace VagaAqui.API.Controllers;
@@ -8,8 +11,38 @@ namespace VagaAqui.API.Controllers;
 [ApiController]
 [Route("api/jobs")]
 [Produces("application/json")]
-public sealed class JobsController(IJobService jobService) : ControllerBase
+public sealed class JobsController(IJobService jobService, IJobSearchService searchService) : ControllerBase
 {
+    /// <summary>Busca tradicional de vagas publicadas, com filtros e paginação (mais recentes primeiro).</summary>
+    /// <remarks>Tipos de contratação e níveis podem ser repetidos: <c>?contractTypes=Clt&amp;contractTypes=Pj</c>.</remarks>
+    [HttpGet]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.Search)]
+    [ProducesResponseType<PagedResult<JobSummary>>(StatusCodes.Status200OK)]
+    public Task<PagedResult<JobSummary>> Search([FromQuery] JobSearchFilters filters, CancellationToken cancellationToken) =>
+        searchService.SearchAsync(filters, cancellationToken);
+
+    /// <summary>Busca por proximidade: vagas dentro do raio, ordenadas pela menor distância (linha reta, Haversine).</summary>
+    /// <remarks>Exemplo: <c>/api/jobs/nearby?latitude=-27.595&amp;longitude=-48.548&amp;radiusKm=5</c>. Raios: 1, 3, 5, 10, 15, 25 e 50 km.</remarks>
+    /// <response code="400">Coordenadas ou raio inválidos.</response>
+    [HttpGet("nearby")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.Search)]
+    [ProducesResponseType<PagedResult<JobSummary>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public Task<PagedResult<JobSummary>> Nearby([FromQuery] NearbyJobsQuery query, CancellationToken cancellationToken) =>
+        searchService.SearchNearbyAsync(query, cancellationToken);
+
+    /// <summary>Marcadores das vagas publicadas em uma área visível do mapa (até 300).</summary>
+    /// <response code="400">Área inválida ou grande demais.</response>
+    [HttpGet("map")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.Search)]
+    [ProducesResponseType<JobMapResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public Task<JobMapResponse> Map([FromQuery] MapJobsQuery query, CancellationToken cancellationToken) =>
+        searchService.GetMapMarkersAsync(query, cancellationToken);
+
     /// <summary>Detalhes de uma vaga publicada (a empresa dona também vê rascunhos, pausadas e encerradas).</summary>
     /// <response code="404">Vaga inexistente ou indisponível.</response>
     [HttpGet("{id:int}")]
