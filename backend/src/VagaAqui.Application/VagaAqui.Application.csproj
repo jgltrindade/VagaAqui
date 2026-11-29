@@ -1,0 +1,12 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\VagaAqui.Domain\VagaAqui.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Apenas a abstração do EF Core (DbSet/LINQ assíncrono); o provider MySQL fica na Infrastructure. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+  </ItemGroup>
+
+</Project>

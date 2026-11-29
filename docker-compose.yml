@@ -1,0 +1,26 @@
+# MySQL opcional em container, para quem não tem o MySQL 8.4 instalado localmente.
+# Uso: copie .env.example para .env, defina as senhas e execute: docker compose up -d
+# A porta exposta é 3307 para não conflitar com um MySQL local na 3306.
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: vagaaqui-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Defina MYSQL_ROOT_PASSWORD no arquivo .env}
+      MYSQL_DATABASE: vagaaqui
+      MYSQL_USER: vagaaqui
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Defina MYSQL_PASSWORD no arquivo .env}
+    ports:
+      - "${MYSQL_PORT:-3307}:3306"
+    volumes:
+      - vagaaqui-mysql-data:/var/lib/mysql
+      - ./backend/scripts/docker-grant-test-db.sql:/docker-entrypoint-initdb.d/10-grant-test-db.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  vagaaqui-mysql-data:

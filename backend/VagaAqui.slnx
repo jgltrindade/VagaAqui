@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/VagaAqui.API/VagaAqui.API.csproj" />
+    <Project Path="src/VagaAqui.Application/VagaAqui.Application.csproj" />
+    <Project Path="src/VagaAqui.Domain/VagaAqui.Domain.csproj" />
+    <Project Path="src/VagaAqui.Infrastructure/VagaAqui.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/VagaAqui.IntegrationTests/VagaAqui.IntegrationTests.csproj" />
+    <Project Path="tests/VagaAqui.UnitTests/VagaAqui.UnitTests.csproj" />
+  </Folder>
+</Solution>

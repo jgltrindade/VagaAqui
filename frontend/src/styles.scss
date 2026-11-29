@@ -1,0 +1,121 @@
+@use '@angular/material' as mat;
+@use './styles/theme-colors' as theme;
+
+// ---------------------------------------------------------------------------
+// Tema Material 3 — identidade VagaAqui
+// Primária verde-azulada (proximidade, confiança) e terciária coral (oportunidade).
+// ---------------------------------------------------------------------------
+html {
+  color-scheme: light;
+
+  @include mat.theme(
+    (
+      color: (
+        primary: theme.$primary-palette,
+        tertiary: theme.$tertiary-palette,
+      ),
+      typography: (
+        plain-family: ('Plus Jakarta Sans', system-ui, sans-serif),
+        brand-family: ('Plus Jakarta Sans', system-ui, sans-serif),
+      ),
+      density: 0,
+    )
+  );
+
+  // Tokens próprios da aplicação.
+  --va-brand-primary: #0f766e;
+  --va-brand-primary-soft: #e6f4f2;
+  --va-brand-accent: #e8573a;
+  --va-footer-bg: #0b3b37;
+  --va-success: #1b7f4b;
+  --va-warning: #a15c00;
+  --va-radius-sm: 8px;
+  --va-radius-md: 12px;
+  --va-radius-lg: 20px;
+  --va-shadow-sm: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.1);
+  --va-shadow-md: 0 4px 12px rgb(16 24 40 / 0.08), 0 2px 4px rgb(16 24 40 / 0.06);
+  --va-header-height: 64px;
+  --va-container-max: 1200px;
+
+  // Botões e campos com cantos consistentes com a identidade.
+  @include mat.button-overrides(
+    (
+      filled-container-shape: var(--va-radius-sm),
+      outlined-container-shape: var(--va-radius-sm),
+      protected-container-shape: var(--va-radius-sm),
+      text-container-shape: var(--va-radius-sm),
+    )
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Base
+// ---------------------------------------------------------------------------
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font: var(--mat-sys-body-medium);
+  font-size: 1rem;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--va-brand-primary);
+}
+
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--va-brand-primary) 55%, transparent);
+  outline-offset: 2px;
+}
+
+// ---------------------------------------------------------------------------
+// Utilitários de layout
+// ---------------------------------------------------------------------------
+.va-container {
+  width: 100%;
+  max-width: var(--va-container-max);
+  margin-inline: auto;
+  padding-inline: clamp(16px, 4vw, 32px);
+}
+
+.va-skip-link {
+  position: absolute;
+  left: 16px;
+  top: -48px;
+  z-index: 2000;
+  padding: 8px 16px;
+  border-radius: var(--va-radius-sm);
+  background: var(--va-brand-primary);
+  color: #fff;
+  font-weight: 600;
+  transition: top 0.15s ease;
+
+  &:focus {
+    top: 8px;
+  }
+}
+
+.material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
