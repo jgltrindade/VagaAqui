@@ -22,11 +22,90 @@ public sealed class DevelopmentDataSeeder(
     public const string Password = "VagaAqui@2026";
     public const string EmailDomain = "@vagaaqui.test";
 
+    /// <returns><c>true</c> se algum dado foi inserido.</returns>
     public async Task<bool> SeedAsync(CancellationToken cancellationToken = default)
+    {
+        var createdBase = await SeedBaseAsync(cancellationToken);
+        var createdApplications = await SeedApplicationsAsync(cancellationToken);
+        if (!createdBase && !createdApplications)
+        {
+            logger.LogInformation("Dados de desenvolvimento já existem; nada a fazer.");
+        }
+
+        return createdBase || createdApplications;
+    }
+
+    /// <summary>
+    /// Candidaturas (em vários estágios) e favoritos dos candidatos de teste. Etapa separada e
+    /// idempotente: também roda em bancos que receberam o seed antes da Etapa 6.
+    /// </summary>
+    private async Task<bool> SeedApplicationsAsync(CancellationToken cancellationToken)
+    {
+        // Projeção no SQL: o e-mail vem do User, que não estaria carregado num ToDictionary sobre a entidade.
+        var candidates = await db.Candidates
+            .Where(c => c.User.Email.EndsWith(EmailDomain))
+            .Select(c => new { c.User.Email, c.Id })
+            .ToDictionaryAsync(c => c.Email, c => c.Id, cancellationToken);
+        if (candidates.Count == 0 || await db.Applications.AnyAsync(a => candidates.Values.Contains(a.CandidateId), cancellationToken))
+        {
+            return false;
+        }
+
+        var jobs = await db.Jobs
+            .Where(j => j.Company.User.Email.EndsWith(EmailDomain))
+            .Select(j => new { j.Id, j.Title })
+            .ToListAsync(cancellationToken);
+        int JobId(string title) => jobs.First(j => j.Title == title).Id;
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+
+        (string Email, string Job, ApplicationStatus Status, int DaysAgo, string? Message)[] applications =
+        [
+            ($"candidata.ana{EmailDomain}", "Atendente de balcão", ApplicationStatus.Submitted, 1,
+                "Olá! Tenho experiência com atendimento e moro perto da loja do Centro."),
+            ($"candidata.ana{EmailDomain}", "Operador(a) de caixa", ApplicationStatus.UnderReview, 4, null),
+            ($"candidata.ana{EmailDomain}", "Recepcionista de hotel", ApplicationStatus.InSelection, 9,
+                "Tenho inglês intermediário e disponibilidade para a escala 12x36."),
+            ($"candidato.bruno{EmailDomain}", "Desenvolvedor(a) .NET júnior", ApplicationStatus.UnderReview, 2,
+                "Estou no 5º semestre de Sistemas de Informação e desenvolvo projetos em C#."),
+            ($"candidata.carla{EmailDomain}", "Auxiliar de logística", ApplicationStatus.Submitted, 1, null),
+            ($"candidata.carla{EmailDomain}", "Camareira(o)", ApplicationStatus.Rejected, 6, null),
+        ];
+
+        foreach (var (email, job, status, daysAgo, message) in applications)
+        {
+            db.Applications.Add(new JobApplication
+            {
+                CandidateId = candidates[email],
+                JobId = JobId(job),
+                Status = status,
+                Message = message,
+                AppliedAt = now.AddDays(-daysAgo),
+                StatusUpdatedAt = now.AddDays(-daysAgo / 2.0),
+            });
+        }
+
+        Favorite[] favorites =
+        [
+            new() { CandidateId = candidates[$"candidata.ana{EmailDomain}"], JobId = JobId("Confeiteiro(a)"), CreatedAt = now.AddDays(-2) },
+            new() { CandidateId = candidates[$"candidato.bruno{EmailDomain}"], JobId = JobId("Analista de marketing digital"), CreatedAt = now.AddDays(-1) },
+        ];
+        foreach (var favorite in favorites)
+        {
+            if (!await db.Favorites.AnyAsync(f => f.CandidateId == favorite.CandidateId && f.JobId == favorite.JobId, cancellationToken))
+            {
+                db.Favorites.Add(favorite);
+            }
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Seed: {Count} candidaturas e 2 favoritos de exemplo.", applications.Length);
+        return true;
+    }
+
+    private async Task<bool> SeedBaseAsync(CancellationToken cancellationToken)
     {
         if (await db.Users.AnyAsync(u => u.Email.EndsWith(EmailDomain), cancellationToken))
         {
-            logger.LogInformation("Dados de desenvolvimento já existem; nada a fazer.");
             return false;
         }
 

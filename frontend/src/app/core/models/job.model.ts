@@ -1,3 +1,5 @@
+import { JobViewerContext } from './application.model';
+
 export type ContractType = 'Clt' | 'Pj' | 'Internship' | 'Apprentice' | 'Temporary' | 'SelfEmployed';
 export type ExperienceLevel = 'NoExperience' | 'Internship' | 'Junior' | 'MidLevel' | 'Senior' | 'Specialist';
 export type JobStatus = 'Draft' | 'Published' | 'Paused' | 'Closed';
@@ -61,6 +63,8 @@ export interface JobDetails {
   category: Category;
   company: JobCompanyInfo;
   establishment: JobEstablishmentInfo;
+  /** Situação do candidato autenticado (nulo para visitantes e empresas). */
+  viewer: JobViewerContext | null;
 }
 
 export interface CompanyJobListItem {

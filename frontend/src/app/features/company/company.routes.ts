@@ -42,6 +42,16 @@ export const COMPANY_ROUTES: Routes = [
         loadComponent: () => import('./jobs/job-form.page').then((m) => m.JobFormPage),
       },
       {
+        path: 'vagas/:id/candidaturas',
+        title: 'Candidaturas · VagaAqui',
+        loadComponent: () => import('./applications/job-applicants.page').then((m) => m.JobApplicantsPage),
+      },
+      {
+        path: 'candidaturas/:id',
+        title: 'Candidatura · VagaAqui',
+        loadComponent: () => import('./applications/application-review.page').then((m) => m.ApplicationReviewPage),
+      },
+      {
         path: 'estabelecimentos',
         title: 'Estabelecimentos · VagaAqui',
         loadComponent: () => import('./establishments/establishment-list.page').then((m) => m.EstablishmentListPage),

@@ -33,9 +33,29 @@ public sealed class JobService(IAppDbContext db, ICurrentUser currentUser, TimeP
         var ownerCompanyId = currentUser.Role == UserRole.Company ? await db.CompanyIdAsync(currentUser, cancellationToken) : (int?)null;
 
         var job = await ProjectDetails(db.Jobs.Where(j => j.Id == id), today).SingleOrDefaultAsync(cancellationToken);
+        var candidateId = currentUser.Role == UserRole.Candidate ? await db.CandidateIdAsync(currentUser, cancellationToken) : (int?)null;
+        var applied = candidateId is null
+            ? null
+            : await db.Applications.AsNoTracking()
+                .Where(a => a.JobId == id && a.CandidateId == candidateId)
+                .Select(a => new { a.Id, a.Status })
+                .SingleOrDefaultAsync(cancellationToken);
+
+        // Quem já se candidatou continua vendo a vaga mesmo após o encerramento (para acompanhar o processo).
         var visible = job is not null
-                      && (job.Company.Id == ownerCompanyId || (job.Status == JobStatus.Published && !job.IsExpired));
-        return visible ? job! : throw new NotFoundException("Vaga não encontrada ou não está mais disponível.");
+                      && (job.Company.Id == ownerCompanyId || applied is not null || (job.Status == JobStatus.Published && !job.IsExpired));
+        if (!visible)
+        {
+            throw new NotFoundException("Vaga não encontrada ou não está mais disponível.");
+        }
+
+        if (candidateId is null)
+        {
+            return job!;
+        }
+
+        var isFavorite = await db.Favorites.AnyAsync(f => f.JobId == id && f.CandidateId == candidateId, cancellationToken);
+        return job! with { Viewer = new JobViewerContext(isFavorite, applied?.Id, applied?.Status) };
     }
 
     public async Task<PagedResult<CompanyJobListItem>> ListMineAsync(CompanyJobsQuery query, CancellationToken cancellationToken)
@@ -204,5 +224,6 @@ public sealed class JobService(IAppDbContext db, ICurrentUser currentUser, TimeP
             new JobEstablishmentInfo(
                 j.Establishment.Id, j.Establishment.Name, j.Establishment.Street, j.Establishment.Number,
                 j.Establishment.Complement, j.Establishment.Neighborhood, j.Establishment.City, j.Establishment.State,
-                j.Establishment.ZipCode, (double)j.Establishment.Latitude, (double)j.Establishment.Longitude)));
+                j.Establishment.ZipCode, (double)j.Establishment.Latitude, (double)j.Establishment.Longitude),
+            null));
 }

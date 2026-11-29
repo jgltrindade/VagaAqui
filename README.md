@@ -2,7 +2,7 @@
 
 Plataforma web de vagas de emprego **presenciais** com **busca geográfica**: o candidato informa um endereço, usa a localização atual ou clica no mapa e vê as oportunidades dentro do raio escolhido.
 
-> **Status:** em desenvolvimento. Etapas 2 a 5 concluídas: estrutura e banco, autenticação, empresas/vagas/perfis e busca geográfica. Próxima: candidaturas e favoritos.
+> **Status:** em desenvolvimento. Etapas 2 a 6 concluídas: estrutura e banco, autenticação, empresas/vagas/perfis, busca geográfica e candidaturas/favoritos. O fluxo completo do MVP funciona de ponta a ponta. Próxima: Etapa 7 (finalização).
 > Planejamento e decisões técnicas em [`docs/PLANEJAMENTO.md`](docs/PLANEJAMENTO.md); requisitos em [`docs/DOCUMENTACAO.md`](docs/DOCUMENTACAO.md).
 
 ## Stack
@@ -117,7 +117,7 @@ O seed roda apenas no ambiente `Development` e só uma vez (se os dados já exis
 
 - **8 empresas** fictícias com **14 estabelecimentos** espalhados pela Grande Florianópolis, a distâncias entre 1 e ~50 km do Centro (Centro, Trindade, Estreito, Itacorubi, Lagoa, Campeche, Canasvieiras, Ingleses, São José, Palhoça, Biguaçu, Tijucas e Garopaba), para testar todos os raios de busca;
 - **23 vagas** em várias categorias e status: publicadas, rascunho, pausada, encerrada e uma publicada com prazo vencido;
-- **3 candidatos** de teste.
+- **3 candidatos** de teste, com **6 candidaturas** em estágios diferentes e 2 vagas salvas. Essa parte é aplicada também em bancos que já tinham o seed anterior.
 
 Os e-mails usam o domínio reservado `.test`, que nunca corresponde a contas reais. **Senha de todas as contas: `VagaAqui@2026`.**
 
@@ -220,6 +220,29 @@ A palavra-chave ignora acentos e maiúsculas: "pao" encontra "Pão". Curingas di
 - Para publicar, o prazo de candidatura precisa estar vigente, a faixa salarial precisa ser coerente e o estabelecimento precisa ter localização. O último dia do prazo ainda é válido, no fuso de Brasília.
 - Cada empresa só acessa e altera os próprios estabelecimentos e vagas. Recursos de outras empresas respondem 404.
 - Arquivos enviados são validados pela assinatura binária, gravados com nome aleatório em `Storage:RootPath` (fora do `wwwroot`) e servidos com `X-Content-Type-Options: nosniff`.
+
+## Candidaturas e favoritos
+
+| Endpoint | Acesso | Descrição |
+|---|---|---|
+| `POST /api/jobs/{id}/applications` | Candidato | Candidatura com mensagem opcional. O currículo atual é vinculado à candidatura |
+| `GET /api/candidates/me/applications` | Candidato | Candidaturas e andamento de cada processo |
+| `DELETE /api/applications/{id}` | Candidato | Cancela a própria candidatura enquanto o processo está aberto. O registro é mantido como "Cancelada" |
+| `GET /api/jobs/{id}/applications` | Empresa | Candidaturas recebidas por uma vaga da empresa (filtro opcional `status`) |
+| `GET /api/applications/{id}` | Empresa | Detalhe com o perfil profissional completo do candidato e os próximos status possíveis |
+| `PATCH /api/applications/{id}/status` | Empresa | Avança o processo: Enviada → Em análise → Em processo seletivo → Aprovada ou Não selecionada |
+| `GET /api/applications/{id}/resume` | Empresa dona da vaga ou o candidato | Currículo enviado naquela candidatura |
+| `POST` / `DELETE /api/jobs/{id}/favorite` | Candidato | Salva ou remove a vaga dos favoritos (idempotente) |
+| `GET /api/candidates/me/favorites` | Candidato | Vagas salvas, indicando as que não aceitam mais candidaturas |
+
+**Regras**
+- Não há candidatura duplicada para a mesma vaga, nem após o cancelamento. Há índice único no banco, além da validação.
+- Vagas encerradas ou com prazo vencido não recebem candidaturas. Rascunhos e vagas pausadas não existem para o candidato.
+- O processo só avança. Aprovada, não selecionada e cancelada são estados finais. Só o candidato cancela; só a empresa muda o status.
+- Os dados pessoais do candidato (e-mail, telefone, currículo) só ficam visíveis para a empresa dona da vaga em que ele se candidatou.
+- Trocar o currículo do perfil não altera o currículo já enviado em candidaturas anteriores.
+
+O teste `MvpAcceptanceScenarioTests` executa pela API os 14 passos do critério de conclusão do MVP, de ponta a ponta e com persistência real.
 
 ## Serviços externos
 

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using VagaAqui.API.Auth;
+using VagaAqui.Application.Applications;
 using VagaAqui.Application.Candidates;
 using VagaAqui.Application.Files;
 
@@ -10,8 +11,23 @@ namespace VagaAqui.API.Controllers;
 [Route("api/candidates")]
 [Authorize(Policy = Policies.CandidateOnly)]
 [Produces("application/json")]
-public sealed class CandidatesController(ICandidateService candidateService) : ControllerBase
+public sealed class CandidatesController(
+    ICandidateService candidateService,
+    IApplicationService applicationService,
+    IFavoriteService favoriteService) : ControllerBase
 {
+    /// <summary>Candidaturas do candidato, das mais recentes para as mais antigas, com o status de cada processo.</summary>
+    [HttpGet("me/applications")]
+    [ProducesResponseType<IReadOnlyList<MyApplicationResponse>>(StatusCodes.Status200OK)]
+    public Task<IReadOnlyList<MyApplicationResponse>> GetMyApplications(CancellationToken cancellationToken) =>
+        applicationService.ListMineAsync(cancellationToken);
+
+    /// <summary>Vagas salvas pelo candidato (indica se ainda aceitam candidaturas).</summary>
+    [HttpGet("me/favorites")]
+    [ProducesResponseType<IReadOnlyList<FavoriteJobResponse>>(StatusCodes.Status200OK)]
+    public Task<IReadOnlyList<FavoriteJobResponse>> GetMyFavorites(CancellationToken cancellationToken) =>
+        favoriteService.ListMineAsync(cancellationToken);
+
     /// <summary>Perfil completo do candidato autenticado.</summary>
     [HttpGet("me")]
     [ProducesResponseType<CandidateProfileResponse>(StatusCodes.Status200OK)]

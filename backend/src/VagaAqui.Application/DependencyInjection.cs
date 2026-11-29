@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using VagaAqui.Application.Applications;
 using VagaAqui.Application.Auth;
 using VagaAqui.Application.Candidates;
 using VagaAqui.Application.Companies;
@@ -25,6 +26,8 @@ public static class DependencyInjection
         services.AddScoped<IEstablishmentService, EstablishmentService>();
         services.AddScoped<IJobService, JobService>();
         services.AddScoped<IJobSearchService, JobSearchService>();
+        services.AddScoped<IApplicationService, ApplicationService>();
+        services.AddScoped<IFavoriteService, FavoriteService>();
         services.AddScoped<IGeocodingService, CachedGeocodingService>();
 
         return services;

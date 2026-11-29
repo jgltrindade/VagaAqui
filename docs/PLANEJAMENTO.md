@@ -1,7 +1,7 @@
 # VagaAqui — Planejamento técnico (ETAPA 1)
 
 **Data:** 28/11/2026
-**Status:** aprovado em 28/11/2026, com as propostas 7.1 a 7.4 aceitas. Etapas 2 a 5 concluídas; próxima: Etapa 6 (candidaturas e favoritos).
+**Status:** aprovado em 28/11/2026, com as propostas 7.1 a 7.4 aceitas. Etapas 2 a 6 concluídas; próxima: Etapa 7 (finalização: revisão de segurança, ajustes de interface e documentação).
 **Referência principal:** `docs/DOCUMENTACAO.md`
 
 ---
@@ -374,3 +374,10 @@ Chat, IA, recomendações, pagamentos, assinaturas, avaliações, transporte pú
 | 5 | Geocodificação no frontend só ao confirmar (Enter/botão), com cache por sessão e remoção de lugares duplicados. Filtros e palavra-chave com debounce | Política de uso do Nominatim (sem autocomplete). O Nominatim devolve o mesmo bairro duas vezes (bairro e limite administrativo) |
 | 5 | Enquadramento do mapa adiado quando ele está oculto (visão "Lista" no celular) | Encontrado na verificação no navegador: com tamanho zero, o Leaflet calculava um zoom errado |
 | 5 | Rate limiting das buscas públicas (120/min por IP) | Proteção contra abuso, já que as buscas não exigem login |
+| 6 | Regras de candidatura no domínio (`JobApplication.ChangeStatusByCompany`, `Cancel`, `CompanyTransitionsFrom`): o processo só avança, há estados finais e cada ator tem suas próprias ações | Regras testáveis sem banco. A API devolve os próximos status possíveis, e a interface só mostra ações válidas |
+| 6 | Cancelamento como mudança de status (não exclusão) e índice único (candidato, vaga) mantido | Preserva o histórico para a empresa e cumpre a RN08 também após o cancelamento |
+| 6 | `JobDetailsResponse.Viewer` (favorito, candidatura e status) para o candidato autenticado | A página da vaga mostra o estado certo sem requisições extras. Quem já se candidatou continua vendo a vaga após o encerramento |
+| 6 | Endpoint extra `GET /api/applications/{id}` (detalhe para a empresa) | Necessário para consultar o perfil profissional do candidato (perfil Empresa, seção 4.3) |
+| 6 | Rótulo "Não selecionada" para o status `Rejected` | Linguagem mais cuidadosa para o candidato, sem mudar o contrato da API |
+| 6 | Seed de candidaturas como etapa separada e idempotente | Bancos que já tinham o seed recebem os dados novos sem duplicação. Um teste reproduz o cenário com um contexto novo, o que revelou um erro de carregamento do e-mail que passava despercebido |
+| 6 | Cenário de aceite do MVP (14 passos) automatizado como teste de integração | O critério de conclusão vira uma verificação contínua, não apenas manual |

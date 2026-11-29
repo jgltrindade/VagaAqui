@@ -10,6 +10,8 @@ import { AreaLink, AreaShell } from '../../shared/components/area-shell/area-she
 export class CandidateArea {
   protected readonly links: AreaLink[] = [
     { path: '/candidato', label: 'Painel', icon: 'dashboard', exact: true },
+    { path: '/candidato/candidaturas', label: 'Minhas candidaturas', icon: 'work_history' },
+    { path: '/candidato/favoritos', label: 'Vagas salvas', icon: 'favorite' },
     { path: '/candidato/perfil', label: 'Meu perfil', icon: 'person' },
   ];
 }
@@ -23,6 +25,16 @@ export const CANDIDATE_ROUTES: Routes = [
         path: '',
         title: 'Meu painel · VagaAqui',
         loadComponent: () => import('./dashboard/candidate-dashboard.page').then((m) => m.CandidateDashboardPage),
+      },
+      {
+        path: 'candidaturas',
+        title: 'Minhas candidaturas · VagaAqui',
+        loadComponent: () => import('./applications/my-applications.page').then((m) => m.MyApplicationsPage),
+      },
+      {
+        path: 'favoritos',
+        title: 'Vagas salvas · VagaAqui',
+        loadComponent: () => import('./favorites/favorites.page').then((m) => m.FavoritesPage),
       },
       {
         path: 'perfil',

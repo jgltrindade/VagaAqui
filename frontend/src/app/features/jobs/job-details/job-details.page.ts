@@ -9,12 +9,12 @@ import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { parseApiError } from '../../../core/http/api-error';
 import { JobDetails } from '../../../core/models/job.model';
 import { CONTRACT_TYPE_LABELS, EXPERIENCE_LEVEL_LABELS } from '../../../core/models/labels';
-import { AuthService } from '../../../core/services/auth.service';
 import { JobService } from '../../../core/services/job.service';
 import { JobStatusChip } from '../../../shared/components/job-status-chip/job-status-chip';
 import { LocationPicker } from '../../../shared/components/map/location-picker';
 import { RelativeDatePipe, SalaryPipe } from '../../../shared/pipes/format.pipes';
 import { CompanyService } from '../../company/company.service';
+import { ApplyPanel } from './apply-panel';
 
 type ViewState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; job: JobDetails };
 
@@ -22,7 +22,7 @@ type ViewState = { status: 'loading' } | { status: 'error'; message: string } | 
 @Component({
   selector: 'va-job-details-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule, JobStatusChip, LocationPicker, SalaryPipe, RelativeDatePipe],
+  imports: [DatePipe, RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule, JobStatusChip, LocationPicker, SalaryPipe, RelativeDatePipe, ApplyPanel],
   template: `
     <div class="va-container page">
       @switch (state().status) {
@@ -104,20 +104,7 @@ type ViewState = { status: 'loading' } | { status: 'error'; message: string } | 
               </article>
 
               <aside class="side">
-                <section class="panel apply">
-                  @if (isCompany()) {
-                    <p>Você está vendo esta vaga como empresa.</p>
-                  } @else if (!isAuthenticated()) {
-                    <h2>Interessou?</h2>
-                    <p>Entre ou crie sua conta de candidato para se candidatar.</p>
-                    <a mat-flat-button routerLink="/entrar" [queryParams]="{ returnUrl: '/vagas/' + j.id }">Entrar para se candidatar</a>
-                    <a mat-button routerLink="/cadastro" [queryParams]="{ returnUrl: '/vagas/' + j.id }">Criar conta grátis</a>
-                  } @else {
-                    <h2>Interessou?</h2>
-                    <p>Mantenha seu perfil e currículo atualizados: as empresas os veem quando você se candidata.</p>
-                    <a mat-stroked-button routerLink="/candidato/perfil">Revisar meu perfil</a>
-                  }
-                </section>
+                <va-apply-panel [job]="j" />
 
                 <section class="panel">
                   <h2><mat-icon>place</mat-icon> Local de trabalho</h2>
@@ -181,9 +168,6 @@ type ViewState = { status: 'loading' } | { status: 'error'; message: string } | 
     .published { margin-top: 24px; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-small); }
     .side { display: grid; gap: 20px; position: sticky; top: calc(var(--va-header-height) + 16px); }
     .side .panel + .panel { margin-top: 0; }
-    .apply { display: grid; gap: 8px; border-color: var(--va-brand-primary); }
-    .apply h2 { margin: 0; }
-    .apply p { margin: 0 0 8px; color: var(--mat-sys-on-surface-variant); }
     .address { margin: 4px 0 12px; color: var(--mat-sys-on-surface-variant); }
     .mini-map { --va-map-height: 200px; margin-bottom: 8px; }
     .company-name { margin: 4px 0; font-weight: 700; }
@@ -197,7 +181,6 @@ type ViewState = { status: 'loading' } | { status: 'error'; message: string } | 
 export class JobDetailsPage {
   private readonly jobs = inject(JobService);
   private readonly companies = inject(CompanyService);
-  private readonly auth = inject(AuthService);
 
   readonly id = input.required<string>();
 
@@ -231,6 +214,4 @@ export class JobDetailsPage {
     const e = this.job()?.establishment;
     return e ? { lat: e.latitude, lng: e.longitude, raio: 5, local: `${e.neighborhood}, ${e.city}` } : {};
   });
-  protected readonly isAuthenticated = this.auth.isAuthenticated;
-  protected readonly isCompany = computed(() => this.auth.role() === 'Company');
 }

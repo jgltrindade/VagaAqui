@@ -32,4 +32,28 @@ public sealed class SeedTests(VagaAquiApiFactory factory) : IntegrationTestBase(
         var login = await CreateClient().LoginAsync($"candidata.ana{DevelopmentDataSeeder.EmailDomain}", DevelopmentDataSeeder.Password);
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
     }
+
+    [Fact]
+    public async Task Sample_applications_are_added_to_databases_seeded_before_stage_6()
+    {
+        await using (var first = Factory.Services.CreateAsyncScope())
+        {
+            await first.ServiceProvider.GetRequiredService<DevelopmentDataSeeder>().SeedAsync(Ct);
+        }
+
+        // Simula um banco que recebeu o seed antigo (sem candidaturas), num contexto novo e sem entidades em memória.
+        await WithDbAsync(async db =>
+        {
+            var seeded = db.Applications.Where(a => a.Candidate.User.Email.EndsWith(DevelopmentDataSeeder.EmailDomain));
+            db.Applications.RemoveRange(await seeded.ToListAsync(Ct));
+            await db.SaveChangesAsync(Ct);
+        });
+
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var created = await scope.ServiceProvider.GetRequiredService<DevelopmentDataSeeder>().SeedAsync(Ct);
+
+        Assert.True(created);
+        var count = await WithDbAsync(db => db.Applications.CountAsync(a => a.Candidate.User.Email.EndsWith(DevelopmentDataSeeder.EmailDomain), Ct));
+        Assert.Equal(6, count);
+    }
 }

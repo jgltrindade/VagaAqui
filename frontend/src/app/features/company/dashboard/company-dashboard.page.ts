@@ -33,8 +33,8 @@ import { CompanyService } from '../company.service';
       <section class="stats" aria-label="Indicadores">
         <a class="stat" routerLink="vagas"><strong>{{ d.dashboard.activeJobs }}</strong><span>Vagas ativas</span></a>
         <a class="stat" routerLink="vagas"><strong>{{ d.dashboard.totalJobs }}</strong><span>Total de vagas</span></a>
-        <div class="stat"><strong>{{ d.dashboard.totalApplications }}</strong><span>Candidaturas recebidas</span></div>
-        <div class="stat stat--accent"><strong>{{ d.dashboard.pendingApplications }}</strong><span>Aguardando análise</span></div>
+        <a class="stat" routerLink="vagas"><strong>{{ d.dashboard.totalApplications }}</strong><span>Candidaturas recebidas</span></a>
+        <a class="stat stat--accent" routerLink="vagas"><strong>{{ d.dashboard.pendingApplications }}</strong><span>Aguardando análise</span></a>
       </section>
 
       <section class="panel breakdown" aria-label="Vagas por status">

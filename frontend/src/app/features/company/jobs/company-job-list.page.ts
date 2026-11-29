@@ -83,13 +83,13 @@ type Filter = JobStatus | 'all';
                 <span><mat-icon inline>event</mat-icon> Candidaturas até {{ job.applicationDeadline | date: 'dd/MM/yyyy' }}</span>
               </p>
             </div>
-            <div class="job__stats" [attr.aria-label]="job.applicationsCount + ' candidaturas'">
+            <a class="job__stats" [routerLink]="[job.id, 'candidaturas']" [attr.aria-label]="'Ver ' + job.applicationsCount + (job.applicationsCount === 1 ? ' candidatura' : ' candidaturas')">
               <strong>{{ job.applicationsCount }}</strong>
               <span>{{ job.applicationsCount === 1 ? 'candidatura' : 'candidaturas' }}</span>
               @if (job.pendingApplicationsCount > 0) {
                 <small>{{ job.pendingApplicationsCount }} para analisar</small>
               }
-            </div>
+            </a>
             <div class="job__actions">
               @if (job.status !== 'Closed') {
                 <a mat-stroked-button [routerLink]="[job.id, 'editar']"><mat-icon>edit</mat-icon> Editar</a>
@@ -150,7 +150,8 @@ type Filter = JobStatus | 'all';
     .job__title a:hover { color: var(--va-brand-primary); text-decoration: underline; }
     .job__meta { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 0; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-medium); }
     .job__meta span { display: inline-flex; align-items: center; gap: 4px; }
-    .job__stats { display: grid; justify-items: center; min-width: 96px; text-align: center; }
+    .job__stats { display: grid; justify-items: center; min-width: 96px; padding: 6px; border-radius: var(--va-radius-sm); text-align: center; text-decoration: none; color: inherit; }
+    .job__stats:hover { background: var(--va-brand-primary-soft); }
     .job__stats strong { font-size: 1.5rem; line-height: 1; color: var(--va-brand-primary); }
     .job__stats span { font: var(--mat-sys-label-medium); color: var(--mat-sys-on-surface-variant); }
     .job__stats small { color: var(--va-brand-accent); font-weight: 600; }

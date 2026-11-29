@@ -7,6 +7,11 @@ import { RouterLink } from '@angular/router';
 import { CandidateProfile } from '../../../core/models/candidate.model';
 import { loadResource } from '../../../shared/components/load-state/load-state';
 import { CandidateService } from '../candidate.service';
+import { catchError, map, of } from 'rxjs';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { isOpenApplication } from '../../../core/models/application.model';
+import { ApplicationService } from '../../../core/services/application.service';
+import { ApplicationStatusChip } from '../../../shared/components/application-status-chip/application-status-chip';
 
 interface ProfileItem {
   label: string;
@@ -29,7 +34,7 @@ export function profileChecklist(p: CandidateProfile): ProfileItem[] {
 @Component({
   selector: 'va-candidate-dashboard-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, MatProgressSpinnerModule],
+  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, MatProgressSpinnerModule, ApplicationStatusChip],
   template: `
     @if (profile.loading()) {
       <div class="state" role="status"><mat-progress-spinner mode="indeterminate" diameter="40" /> Carregando seu painel…</div>
@@ -61,9 +66,29 @@ export function profileChecklist(p: CandidateProfile): ProfileItem[] {
         <a mat-flat-button routerLink="perfil">{{ completion() === 100 ? 'Revisar perfil' : 'Completar perfil' }}</a>
       </section>
 
-      <section class="panel panel--soon">
-        <h2><mat-icon>work_history</mat-icon> Candidaturas e favoritos</h2>
-        <p class="panel__hint">Em breve você acompanhará aqui o andamento das suas candidaturas e as vagas salvas.</p>
+      <section class="stats" aria-label="Resumo">
+        <a class="stat" routerLink="candidaturas"><strong>{{ summary().open }}</strong><span>Candidaturas em andamento</span></a>
+        <a class="stat" routerLink="candidaturas"><strong>{{ summary().approved }}</strong><span>Aprovadas</span></a>
+        <a class="stat" routerLink="favoritos"><strong>{{ favoritesCount() }}</strong><span>Vagas salvas</span></a>
+      </section>
+
+      <section class="panel">
+        <h2><mat-icon>work_history</mat-icon> Últimas candidaturas</h2>
+        @if (recent().length === 0) {
+          <p class="panel__hint">Você ainda não se candidatou. Encontre vagas perto de você no mapa.</p>
+          <a mat-flat-button routerLink="/mapa">Buscar vagas</a>
+        } @else {
+          <ul class="recent">
+            @for (a of recent(); track a.id) {
+              <li>
+                <a [routerLink]="['/vagas', a.jobId]">{{ a.jobTitle }}</a>
+                <span class="recent__company">{{ a.companyName }}</span>
+                <va-application-status-chip [status]="a.status" />
+              </li>
+            }
+          </ul>
+          <a mat-button routerLink="candidaturas">Ver todas <mat-icon iconPositionEnd>arrow_forward</mat-icon></a>
+        }
       </section>
     }
   `,
@@ -76,12 +101,38 @@ export function profileChecklist(p: CandidateProfile): ProfileItem[] {
     .checklist li mat-icon { color: var(--mat-sys-outline); }
     .checklist li.done { color: var(--mat-sys-on-surface); }
     .checklist li.done mat-icon { color: var(--va-success); }
-    .panel--soon { background: var(--mat-sys-surface-container-low); border-style: dashed; box-shadow: none; }
-    .panel--soon .panel__hint { margin: 0; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin: 20px 0; }
+    .stat {
+      display: grid; gap: 4px; padding: 20px; border-radius: var(--va-radius-md); text-decoration: none; color: inherit;
+      background: var(--mat-sys-surface-container-lowest); border: 1px solid var(--mat-sys-outline-variant); box-shadow: var(--va-shadow-sm);
+    }
+    .stat:hover { border-color: var(--va-brand-primary); }
+    .stat strong { font-size: 2rem; line-height: 1; color: var(--va-brand-primary); }
+    .stat span { color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-label-large); }
+    .recent { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 10px; }
+    .recent li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; }
+    .recent a { font-weight: 700; text-decoration: none; }
+    .recent__company { grid-row: 2; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-small); }
+    .recent va-application-status-chip { grid-row: 1 / span 2; grid-column: 2; }
   `,
 })
 export class CandidateDashboardPage {
   private readonly candidates = inject(CandidateService);
+  private readonly applicationsApi = inject(ApplicationService);
+
+  private readonly applications = toSignal(this.applicationsApi.myApplications().pipe(catchError(() => of([]))), { initialValue: [] });
+  protected readonly favoritesCount = toSignal(
+    this.applicationsApi.myFavorites().pipe(
+      map((favorites) => favorites.length),
+      catchError(() => of(0)),
+    ),
+    { initialValue: 0 },
+  );
+  protected readonly recent = computed(() => this.applications().slice(0, 3));
+  protected readonly summary = computed(() => ({
+    open: this.applications().filter((a) => isOpenApplication(a.status)).length,
+    approved: this.applications().filter((a) => a.status === 'Approved').length,
+  }));
 
   protected readonly profile = loadResource(() => this.candidates.getMyProfile(), 'Não foi possível carregar seu perfil.');
   protected readonly firstName = computed(() => this.profile.data()?.fullName.split(' ')[0] ?? '');

@@ -100,7 +100,11 @@ public sealed record JobDetailsResponse(
     DateTime UpdatedAt,
     CategoryResponse Category,
     JobCompanyInfo Company,
-    JobEstablishmentInfo Establishment);
+    JobEstablishmentInfo Establishment,
+    JobViewerContext? Viewer);
+
+/// <summary>Situação do candidato autenticado em relação à vaga (nulo para visitantes e empresas).</summary>
+public sealed record JobViewerContext(bool IsFavorite, int? ApplicationId, ApplicationStatus? ApplicationStatus);
 
 /// <summary>Item da listagem de vagas da própria empresa (inclui rascunhos e encerradas).</summary>
 public sealed record CompanyJobListItem(
