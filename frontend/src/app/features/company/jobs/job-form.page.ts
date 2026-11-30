@@ -19,7 +19,7 @@ import { Observable, finalize, forkJoin, of, switchMap } from 'rxjs';
 import { applyServerErrors, parseApiError } from '../../../core/http/api-error';
 import { Establishment } from '../../../core/models/company.model';
 import { ContractType, ExperienceLevel, JobDetails, JobRequest, JobStatus } from '../../../core/models/job.model';
-import { CONTRACT_TYPE_LABELS, EXPERIENCE_LEVEL_LABELS, options } from '../../../core/models/labels';
+import { CONTRACT_TYPE_LABELS, EXPERIENCE_LEVEL_GROUPS, options } from '../../../core/models/labels';
 import { JobService } from '../../../core/services/job.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { JobStatusChip } from '../../../shared/components/job-status-chip/job-status-chip';
@@ -160,10 +160,14 @@ type TextField =
               <mat-error>{{ error('contractType') }}</mat-error>
             </mat-form-field>
             <mat-form-field appearance="outline" class="span-4">
-              <mat-label>Nível de experiência</mat-label>
+              <mat-label>Nível</mat-label>
               <mat-select formControlName="experienceLevel">
-                @for (o of experienceLevels; track o.value) {
-                  <mat-option [value]="o.value">{{ o.label }}</mat-option>
+                @for (group of experienceLevelGroups; track group.label) {
+                  <mat-optgroup [label]="group.label">
+                    @for (o of group.options; track o.value) {
+                      <mat-option [value]="o.value">{{ o.label }}</mat-option>
+                    }
+                  </mat-optgroup>
                 }
               </mat-select>
               <mat-error>{{ error('experienceLevel') }}</mat-error>
@@ -252,7 +256,7 @@ export class JobFormPage implements OnInit {
   readonly id = input<string>();
 
   protected readonly contractTypes = options(CONTRACT_TYPE_LABELS);
-  protected readonly experienceLevels = options(EXPERIENCE_LEVEL_LABELS);
+  protected readonly experienceLevelGroups = EXPERIENCE_LEVEL_GROUPS;
   protected readonly minDeadline = todayIso();
   protected readonly categories = toSignal(this.jobs.getCategories(), { initialValue: [] });
 

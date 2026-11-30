@@ -19,7 +19,26 @@ export const EXPERIENCE_LEVEL_LABELS: Record<ExperienceLevel, string> = {
   MidLevel: 'Pleno',
   Senior: 'Sênior',
   Specialist: 'Especialista',
+  Auxiliary: 'Auxiliar',
+  Assistant: 'Assistente',
+  Technician: 'Técnico',
+  Analyst: 'Analista',
+  Supervisor: 'Supervisor',
+  Coordinator: 'Coordenador',
+  Manager: 'Gerente',
 };
+
+/**
+ * Níveis agrupados para os seletores: a maioria das profissões usa o cargo (auxiliar, analista...);
+ * júnior/pleno/sênior é mais comum em áreas como tecnologia.
+ */
+export const EXPERIENCE_LEVEL_GROUPS: { label: string; options: { value: ExperienceLevel; label: string }[] }[] = [
+  { label: 'Por cargo', levels: ['Auxiliary', 'Assistant', 'Technician', 'Analyst', 'Supervisor', 'Coordinator', 'Manager'] },
+  { label: 'Por experiência', levels: ['NoExperience', 'Internship', 'Junior', 'MidLevel', 'Senior', 'Specialist'] },
+].map((g) => ({
+  label: g.label,
+  options: (g.levels as ExperienceLevel[]).map((value) => ({ value, label: EXPERIENCE_LEVEL_LABELS[value] })),
+}));
 
 export const JOB_STATUS_LABELS: Record<JobStatus, string> = {
   Draft: 'Rascunho',

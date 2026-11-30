@@ -64,6 +64,22 @@ public sealed class TraditionalSearchTests(VagaAquiApiFactory factory) : Integra
     }
 
     [Fact]
+    public async Task Position_based_levels_are_stored_returned_and_filterable()
+    {
+        var token = Token();
+        var company = await Factory.NewCompanyAsync();
+        var establishmentId = (await company.CreateEstablishmentAsync()).Id;
+        var analyst = await PublishAsync(company, establishmentId, b => { b["title"] = $"Analista fiscal {token}"; b["experienceLevel"] = "Analyst"; });
+        var coordinator = await PublishAsync(company, establishmentId, b => { b["title"] = $"Coordenador(a) {token}"; b["experienceLevel"] = "Coordinator"; });
+        await PublishAsync(company, establishmentId, b => { b["title"] = $"Vaga júnior {token}"; b["experienceLevel"] = "Junior"; });
+
+        var result = await SearchAsync($"title={token}&experienceLevels=Analyst&experienceLevels=Coordinator");
+
+        Assert.Equal(new[] { analyst, coordinator }.Order(), result!.Items.Select(j => j.Id).Order());
+        Assert.Contains(result.Items, j => j.Id == analyst && j.ExperienceLevel == Domain.Enums.ExperienceLevel.Analyst);
+    }
+
+    [Fact]
     public async Task Filters_by_city_category_contract_experience_and_salary_range()
     {
         var city = $"Cidade{Token()}";

@@ -102,23 +102,35 @@ public sealed class DevelopmentDataSeeder(
         return true;
     }
 
+    /// <summary>
+    /// Empresas (com estabelecimentos e vagas) e candidatos de teste. Incremental por conta: cria só as
+    /// que ainda não existem, então empresas acrescentadas ao seed chegam também a bancos já populados,
+    /// sem alterar os dados existentes.
+    /// </summary>
     private async Task<bool> SeedBaseAsync(CancellationToken cancellationToken)
     {
-        if (await db.Users.AnyAsync(u => u.Email.EndsWith(EmailDomain), cancellationToken))
+        var existing = (await db.Users
+            .Where(u => u.Email.EndsWith(EmailDomain))
+            .Select(u => u.Email)
+            .ToListAsync(cancellationToken)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var newCompanySeeds = CompanySeeds().Where(c => !existing.Contains(c.Email)).ToList();
+        var today = BrazilTime.Today(timeProvider);
+        var newCandidates = CandidateSeeds("-", today).Where(c => !existing.Contains(c.User.Email)).Select(c => c.User.Email).ToHashSet();
+        if (newCompanySeeds.Count == 0 && newCandidates.Count == 0)
         {
             return false;
         }
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        var today = BrazilTime.Today(timeProvider);
         var hash = passwordHasher.Hash(Password);
 
-        var companies = CompanySeeds().Select(seed => BuildCompany(seed, hash)).ToList();
+        var companies = newCompanySeeds.Select(seed => BuildCompany(seed, hash)).ToList();
         db.Companies.AddRange(companies);
         await db.SaveChangesAsync(cancellationToken);
 
         var establishments = companies.SelectMany(c => c.Establishments).ToDictionary(e => e.Name);
-        foreach (var seed in JobSeeds())
+        var jobSeeds = JobSeeds().Where(s => establishments.ContainsKey(s.Establishment)).ToList();
+        foreach (var seed in jobSeeds)
         {
             var establishment = establishments[seed.Establishment];
             db.Jobs.Add(new Job
@@ -143,12 +155,12 @@ public sealed class DevelopmentDataSeeder(
             });
         }
 
-        db.Candidates.AddRange(CandidateSeeds(hash, today));
+        db.Candidates.AddRange(CandidateSeeds(hash, today).Where(c => newCandidates.Contains(c.User.Email)));
         await db.SaveChangesAsync(cancellationToken);
 
         logger.LogInformation(
-            "Seed concluído: {Companies} empresas, {Establishments} estabelecimentos, {Jobs} vagas e 3 candidatos. Senha de todas as contas: {Password}",
-            companies.Count, establishments.Count, JobSeeds().Count, Password);
+            "Seed concluído: {Companies} empresas, {Establishments} estabelecimentos, {Jobs} vagas e {Candidates} candidatos novos. Senha de todas as contas: {Password}",
+            companies.Count, establishments.Count, jobSeeds.Count, newCandidates.Count, Password);
         return true;
     }
 
@@ -245,6 +257,52 @@ public sealed class DevelopmentDataSeeder(
                 new("Horizonte — Obra Tijucas", "88200000", "Rua Coronel Büchele", "200", "Centro", "Tijucas", -27.241000m, -48.633500m),
                 new("Horizonte — Obra Garopaba", "88495000", "Rua João Orestes de Araújo", "150", "Centro", "Garopaba", -28.026200m, -48.618800m),
             ]),
+
+        // Ampliação: mais bairros da Ilha e cidades da Grande Florianópolis. Coordenadas obtidas pela
+        // geocodificação da própria API (Nominatim) a partir dos endereços.
+        new($"farmacia{EmailDomain}", "Farmácia Saúde Já", "Saúde Já Comércio de Medicamentos Ltda",
+            "Rede de farmácias de bairro com atendimento farmacêutico.", "4833330009",
+            [
+                new("Saúde Já — Campinas", "88101001", "Avenida Presidente Kennedy", "1000", "Campinas", "São José", -27.600446m, -48.608525m),
+                new("Saúde Já — Saco dos Limões", "88045520", "Rua João Motta Espezim", "450", "Saco dos Limões", "Florianópolis", -27.608005m, -48.533822m),
+                new("Saúde Já — Pedra Branca", "88137074", "Avenida Pedra Branca", "25", "Cidade Universitária Pedra Branca", "Palhoça", -27.618590m, -48.683235m),
+            ]),
+        new($"autocenter{EmailDomain}", "Auto Center Rota Sul", "Rota Sul Serviços Automotivos Ltda",
+            "Oficinas de manutenção automotiva, pneus e alinhamento.", "4833330010",
+            [
+                new("Rota Sul — Barreiros", "88095700", "Avenida Leoberto Leal", "1300", "Barreiros", "São José", -27.573214m, -48.601700m),
+                new("Rota Sul — Pagani", "88132189", "Avenida Atílio Pedro Pagani", "800", "Pagani", "Palhoça", -27.640950m, -48.685937m),
+            ]),
+        new($"contabil{EmailDomain}", "Ilha Fiscal Contabilidade", "Ilha Fiscal Serviços Contábeis Ltda",
+            "Escritório de contabilidade para pequenas e médias empresas.", "4833330011",
+            [
+                new("Ilha Fiscal — Agronômica", "88025510", "Rua Delminda Silveira", "600", "Agronômica", "Florianópolis", -27.574576m, -48.532697m),
+            ]),
+        new($"pousada{EmailDomain}", "Pousadas Recanto do Sol", "Recanto do Sol Hospedagem Ltda",
+            "Pousadas na praia e nas termas da região.", "4833330012",
+            [
+                new("Recanto do Sol — Barra da Lagoa", "88061300", "Rua Altamiro Barcelos Dutra", "1200", "Barra da Lagoa", "Florianópolis", -27.578771m, -48.433020m),
+                new("Recanto do Sol — Jurerê", "88053300", "Avenida dos Búzios", "1700", "Jurerê", "Florianópolis", -27.438062m, -48.508833m),
+                new("Recanto do Sol — Caldas da Imperatriz", "88140000", "Estrada Geral Caldas da Imperatriz", "1500", "Caldas da Imperatriz", "Santo Amaro da Imperatriz", -27.713881m, -48.807477m),
+            ]),
+        new($"academia{EmailDomain}", "Academia Movimento", "Movimento Atividades Físicas Ltda",
+            "Academias de musculação, funcional e natação.", "4833330013",
+            [
+                new("Movimento — Córrego Grande", "88037001", "Rua João Pio Duarte Silva", "300", "Córrego Grande", "Florianópolis", -27.600922m, -48.502936m),
+                new("Movimento — Coqueiros", "88080700", "Rua Desembargador Pedro Silva", "2500", "Coqueiros", "Florianópolis", -27.612695m, -48.583375m),
+            ]),
+        new($"alimentos{EmailDomain}", "Colônia Alimentos", "Colônia Indústria de Alimentos Ltda",
+            "Indústria de alimentos coloniais: conservas, geleias e embutidos.", "4833330014",
+            [
+                new("Colônia — Fábrica Antônio Carlos", "88180000", "Rua Antônio José Zimmermann", "500", "Centro", "Antônio Carlos", -27.521095m, -48.799191m),
+                new("Colônia — CD Tijuquinhas", "88168610", "Rodovia Governador Mário Covas", "3000", "Tijuquinhas", "Governador Celso Ramos", -27.394781m, -48.630877m),
+            ]),
+        new($"restaurante{EmailDomain}", "Restaurante Maré Alta", "Maré Alta Gastronomia Ltda",
+            "Restaurantes de frutos do mar e buffet por quilo.", "4833330015",
+            [
+                new("Maré Alta — Ribeirão da Ilha", "88064002", "Rodovia Baldicero Filomeno", "5000", "Ribeirão da Ilha", "Florianópolis", -27.773411m, -48.574586m),
+                new("Maré Alta — Capoeiras", "88070101", "Rua Santos Saraiva", "900", "Capoeiras", "Florianópolis", -27.597377m, -48.584175m),
+            ]),
     ];
 
     private static List<JobSeed> JobSeeds() =>
@@ -272,12 +330,12 @@ public sealed class DevelopmentDataSeeder(
             "Operador(a) de caixa para o supermercado da Trindade, próximo à UFSC.",
             "Registrar compras; receber pagamentos; atender clientes com cordialidade.",
             "Ensino médio completo.", null, "Vale-transporte, vale-alimentação e desconto nas compras."),
-        new("Bom Preço — Trindade", 3, "Repositor(a) de mercadorias", ContractType.Temporary, ExperienceLevel.NoExperience, 1600, null,
+        new("Bom Preço — Trindade", 3, "Repositor(a) de mercadorias", ContractType.Temporary, ExperienceLevel.Auxiliary, 1600, null,
             "44h semanais por 3 meses",
             "Contratação temporária para o período de alta temporada.",
             "Repor produtos nas gôndolas; conferir validade; organizar o depósito.",
             "Disponibilidade imediata.", null, "Vale-transporte.", DeadlineInDays: 10),
-        new("Bom Preço — Kobrasol", 1, "Assistente administrativo", ContractType.Clt, ExperienceLevel.Junior, 2200, 2600,
+        new("Bom Preço — Kobrasol", 1, "Assistente administrativo", ContractType.Clt, ExperienceLevel.Assistant, 2200, 2600,
             "40h semanais, segunda a sexta, 8h às 17h",
             "Apoio às rotinas administrativas da loja de São José.",
             "Lançar notas fiscais; controlar planilhas; apoiar o RH com documentos de admissão.",
@@ -288,7 +346,7 @@ public sealed class DevelopmentDataSeeder(
             "Profissional para o açougue da loja de Canasvieiras.",
             "Cortar e embalar carnes; atender clientes; manter a higiene do setor.",
             "Experiência como açougueiro(a).", null, "Vale-transporte e vale-alimentação.", PublishedDaysAgo: 2),
-        new("Vida Plena — Itacorubi", 5, "Técnico(a) de enfermagem", ContractType.Clt, ExperienceLevel.Junior, 2600, 3100,
+        new("Vida Plena — Itacorubi", 5, "Técnico(a) de enfermagem", ContractType.Clt, ExperienceLevel.Technician, 2600, 3100,
             "Escala 12x36, diurno",
             "Técnico(a) de enfermagem para atendimento ambulatorial.",
             "Realizar procedimentos de enfermagem; acolher pacientes; registrar atendimentos no prontuário.",
@@ -311,7 +369,7 @@ public sealed class DevelopmentDataSeeder(
             "Atender chamados; registrar dúvidas e problemas; apoiar a implantação de sistemas.",
             "Cursando Sistemas de Informação, Ciência da Computação ou áreas afins.", null,
             "Bolsa-auxílio e vale-transporte.", Status: JobStatus.Draft),
-        new("TechMar — Escritório Centro", 16, "Analista de marketing digital", ContractType.Pj, ExperienceLevel.MidLevel, 4000, 5500,
+        new("TechMar — Escritório Centro", 16, "Analista de marketing digital", ContractType.Pj, ExperienceLevel.Analyst, 4000, 5500,
             "40h semanais, segunda a sexta",
             "Planejamento e execução de campanhas digitais para nossos produtos.",
             "Gerenciar redes sociais e anúncios; analisar métricas; produzir conteúdo.",
@@ -341,7 +399,7 @@ public sealed class DevelopmentDataSeeder(
             "Motorista para entregas na Grande Florianópolis e litoral.",
             "Conduzir caminhão nas rotas definidas; conferir cargas; zelar pelo veículo.",
             "CNH categoria E e curso MOPP.", null, "Plano de saúde, seguro de vida e refeição."),
-        new("LogSul — CD Palhoça", 8, "Auxiliar de logística", ContractType.Clt, ExperienceLevel.NoExperience, 1800, 2100,
+        new("LogSul — CD Palhoça", 8, "Auxiliar de logística", ContractType.Clt, ExperienceLevel.Auxiliary, 1800, 2100,
             "44h semanais, turno da noite",
             "Auxiliar para separação e conferência de pedidos.",
             "Separar pedidos; conferir notas; carregar e descarregar caminhões.",
@@ -356,7 +414,7 @@ public sealed class DevelopmentDataSeeder(
             "Professor(a) regente para turma de 4 anos.",
             "Planejar e conduzir atividades pedagógicas; acompanhar o desenvolvimento das crianças; conversar com as famílias.",
             "Licenciatura em Pedagogia.", "Pós-graduação em educação infantil.", "Bolsa de estudos para filhos e vale-transporte."),
-        new("Aprender Mais — Campeche", 11, "Auxiliar de serviços gerais", ContractType.Clt, ExperienceLevel.NoExperience, 1600, 1750,
+        new("Aprender Mais — Campeche", 11, "Auxiliar de serviços gerais", ContractType.Clt, ExperienceLevel.Auxiliary, 1600, 1750,
             "44h semanais",
             "Limpeza e conservação das instalações da escola.",
             "Higienizar salas e banheiros; apoiar a organização de eventos.",
@@ -372,6 +430,158 @@ public sealed class DevelopmentDataSeeder(
             "Coordenar equipes; controlar cronograma e materiais; garantir a segurança da obra.",
             "Experiência como mestre de obras em obras residenciais.", "Curso técnico em edificações.",
             "Plano de saúde, veículo da empresa e refeição.", PublishedDaysAgo: 9),
+
+        // Ampliação da Grande Florianópolis (títulos únicos: as candidaturas de exemplo localizam vagas pelo título).
+        new("Saúde Já — Campinas", 5, "Farmacêutico(a)", ContractType.Clt, ExperienceLevel.MidLevel, 5200, 6200,
+            "44h semanais, escala 6x1",
+            "Farmacêutico(a) para a loja de Campinas, em São José.",
+            "Dispensar medicamentos; orientar clientes; controlar medicamentos sujeitos a controle especial.",
+            "Graduação em Farmácia e registro ativo no CRF-SC.", "Experiência em drogaria.",
+            "Vale-alimentação, plano de saúde e desconto em medicamentos.", PublishedDaysAgo: 2),
+        new("Saúde Já — Campinas", 3, "Balconista de farmácia", ContractType.Clt, ExperienceLevel.Auxiliary, 1800, 2100,
+            "44h semanais, escala 6x1",
+            "Atendimento no balcão e organização da loja.",
+            "Atender clientes; repor produtos; apoiar o farmacêutico na separação de pedidos.",
+            "Ensino médio completo.", null, "Vale-transporte e vale-alimentação.", PublishedDaysAgo: 1),
+        new("Saúde Já — Saco dos Limões", 2, "Atendente de farmácia", ContractType.Clt, ExperienceLevel.NoExperience, 1750, 1950,
+            "44h semanais, turno da tarde",
+            "Primeiro emprego bem-vindo: treinamos para o atendimento em farmácia.",
+            "Atender clientes no balcão e no caixa; registrar entregas; manter a loja organizada.",
+            "Ensino médio completo.", null, "Vale-transporte e vale-alimentação.", PublishedDaysAgo: 4),
+        new("Saúde Já — Pedra Branca", 8, "Estoquista", ContractType.Clt, ExperienceLevel.Auxiliary, 1800, 2000,
+            "44h semanais",
+            "Controle de estoque da loja da Pedra Branca.",
+            "Receber e conferir mercadorias; organizar o estoque; controlar validades.",
+            "Ensino fundamental completo.", null, "Vale-transporte e refeição."),
+        new("Saúde Já — Pedra Branca", 3, "Gerente de loja", ContractType.Clt, ExperienceLevel.Manager, 5500, 7000,
+            "44h semanais",
+            "Gestão da equipe e dos resultados da loja da Pedra Branca, em Palhoça.",
+            "Liderar a equipe; acompanhar metas e indicadores; garantir a qualidade do atendimento.",
+            "Experiência em gestão de varejo.", "Experiência no ramo farmacêutico.",
+            "Plano de saúde, participação nos resultados e vale-alimentação.", PublishedDaysAgo: 10),
+        new("Rota Sul — Barreiros", 9, "Mecânico(a) automotivo", ContractType.Clt, ExperienceLevel.MidLevel, 3200, 4000,
+            "44h semanais, segunda a sábado",
+            "Mecânico(a) para manutenção preventiva e corretiva de veículos leves.",
+            "Diagnosticar falhas; trocar peças; executar revisões conforme o manual do fabricante.",
+            "Experiência em mecânica de veículos leves.", "Curso técnico em mecânica.",
+            "Vale-transporte, refeição e comissão por serviço."),
+        new("Rota Sul — Barreiros", 3, "Consultor(a) de vendas de peças", ContractType.Clt, ExperienceLevel.Junior, 2200, 3000,
+            "44h semanais",
+            "Venda de peças, pneus e serviços no balcão da oficina.",
+            "Atender clientes; fazer orçamentos; acompanhar pedidos com fornecedores.",
+            "Experiência com vendas.", "Conhecimento em peças automotivas.", "Comissão sobre vendas e vale-transporte.", PublishedDaysAgo: 6),
+        new("Rota Sul — Pagani", 9, "Auxiliar de mecânico", ContractType.Clt, ExperienceLevel.Auxiliary, 1900, 2200,
+            "44h semanais",
+            "Apoio aos mecânicos da unidade do Pagani, em Palhoça.",
+            "Separar ferramentas e peças; lavar componentes; auxiliar em trocas de óleo e pneus.",
+            "Interesse em aprender mecânica.", null, "Vale-transporte e refeição.", PublishedDaysAgo: 2),
+        new("Rota Sul — Pagani", 9, "Supervisor(a) de oficina", ContractType.Clt, ExperienceLevel.Supervisor, 4500, 5500,
+            "44h semanais",
+            "Supervisão da equipe e da agenda de serviços da oficina.",
+            "Distribuir serviços; controlar prazos e qualidade; atender clientes em casos especiais.",
+            "Experiência como mecânico e liderança de equipe.", null,
+            "Plano de saúde, refeição e bônus por metas.", PublishedDaysAgo: 7),
+        new("Ilha Fiscal — Agronômica", 14, "Assistente contábil", ContractType.Clt, ExperienceLevel.Assistant, 2600, 3000,
+            "40h semanais, segunda a sexta",
+            "Apoio às rotinas contábeis de empresas clientes.",
+            "Lançar documentos; conciliar contas; organizar arquivos fiscais.",
+            "Cursando Ciências Contábeis ou técnico em contabilidade.", null,
+            "Vale-refeição, plano de saúde e auxílio educação."),
+        new("Ilha Fiscal — Agronômica", 14, "Analista fiscal", ContractType.Clt, ExperienceLevel.Analyst, 4200, 5000,
+            "40h semanais, segunda a sexta",
+            "Apuração de tributos e obrigações acessórias de empresas do Simples e do Lucro Presumido.",
+            "Apurar impostos; transmitir obrigações acessórias; atender dúvidas dos clientes.",
+            "Formação em Ciências Contábeis e experiência na área fiscal.", "Conhecimento em Reforma Tributária.",
+            "Vale-refeição, plano de saúde e horário flexível.", PublishedDaysAgo: 5),
+        new("Ilha Fiscal — Agronômica", 1, "Coordenador(a) de departamento pessoal", ContractType.Clt, ExperienceLevel.Coordinator, 6000, 7500,
+            "40h semanais, segunda a sexta",
+            "Coordenação da equipe de departamento pessoal.",
+            "Coordenar folha de pagamento, admissões e rescisões; revisar o eSocial; orientar clientes.",
+            "Experiência em departamento pessoal e liderança.", null,
+            "Plano de saúde, vale-refeição e participação nos lucros.", PublishedDaysAgo: 11),
+        new("Recanto do Sol — Barra da Lagoa", 13, "Recepcionista bilíngue", ContractType.Temporary, ExperienceLevel.Junior, 2100, 2500,
+            "Escala 12x36 durante a temporada",
+            "Recepção de hóspedes estrangeiros na temporada de verão.",
+            "Realizar check-in e check-out; dar informações turísticas; controlar reservas.",
+            "Espanhol ou inglês fluente.", null, "Refeição no local e vale-transporte.", DeadlineInDays: 12),
+        new("Recanto do Sol — Jurerê", 4, "Auxiliar de cozinha", ContractType.Temporary, ExperienceLevel.Auxiliary, 1800, null,
+            "44h semanais durante a temporada",
+            "Apoio à cozinha do café da manhã da pousada.",
+            "Preparar alimentos simples; repor o buffet; higienizar utensílios.",
+            "Disponibilidade aos finais de semana.", null, "Refeição no local e vale-transporte.", DeadlineInDays: 14),
+        new("Recanto do Sol — Jurerê", 13, "Governanta", ContractType.Clt, ExperienceLevel.Supervisor, 3200, 3800,
+            "44h semanais",
+            "Responsável pela equipe de arrumação e pela conservação dos apartamentos.",
+            "Organizar escalas da arrumação; inspecionar apartamentos; controlar enxoval.",
+            "Experiência em governança hoteleira.", null, "Refeição no local e plano de saúde.", PublishedDaysAgo: 4),
+        new("Recanto do Sol — Caldas da Imperatriz", 12, "Massoterapeuta", ContractType.SelfEmployed, ExperienceLevel.Technician, null, null,
+            "Sextas a domingos",
+            "Atendimento no espaço de bem-estar da pousada nas termas.",
+            "Realizar massagens relaxantes e terapêuticas; organizar a agenda de atendimentos.",
+            "Formação em massoterapia.", "Experiência com pedras quentes e drenagem.", null, PublishedDaysAgo: 8),
+        new("Movimento — Córrego Grande", 6, "Professor(a) de educação física", ContractType.Clt, ExperienceLevel.Junior, 2800, 3300,
+            "30h semanais, manhã e noite",
+            "Professor(a) para musculação e aulas coletivas.",
+            "Montar treinos; acompanhar alunos na sala de musculação; conduzir aulas de funcional.",
+            "Graduação em Educação Física e registro no CREF.", null, "Plano de academia para dependentes e vale-transporte."),
+        new("Movimento — Córrego Grande", 2, "Recepcionista de academia", ContractType.Clt, ExperienceLevel.NoExperience, 1800, 2000,
+            "44h semanais, turno da noite",
+            "Recepção e atendimento aos alunos.",
+            "Recepcionar alunos; vender planos; controlar o acesso.",
+            "Ensino médio completo.", null, "Plano de academia e vale-transporte.", PublishedDaysAgo: 2),
+        new("Movimento — Coqueiros", 6, "Instrutor(a) de natação", ContractType.Pj, ExperienceLevel.MidLevel, 3000, 3800,
+            "25h semanais",
+            "Aulas de natação para crianças e adultos.",
+            "Planejar e conduzir aulas; acompanhar a evolução dos alunos; zelar pela segurança na piscina.",
+            "Graduação em Educação Física e experiência com natação.", null, null, PublishedDaysAgo: 9),
+        new("Colônia — Fábrica Antônio Carlos", 10, "Operador(a) de produção", ContractType.Clt, ExperienceLevel.NoExperience, 1900, 2200,
+            "44h semanais, turno da manhã",
+            "Produção de conservas e geleias na fábrica de Antônio Carlos.",
+            "Operar máquinas de envase; seguir as boas práticas de fabricação; registrar a produção.",
+            "Ensino fundamental completo.", null, "Transporte fretado, refeição e cesta básica."),
+        new("Colônia — Fábrica Antônio Carlos", 15, "Técnico(a) em segurança do trabalho", ContractType.Clt, ExperienceLevel.Technician, 3500, 4200,
+            "44h semanais",
+            "Segurança do trabalho na fábrica e no centro de distribuição.",
+            "Fazer inspeções; treinar equipes; acompanhar o uso de EPIs e investigar incidentes.",
+            "Curso técnico em segurança do trabalho e registro no MTE.", null,
+            "Transporte fretado, refeição e plano de saúde.", PublishedDaysAgo: 5),
+        new("Colônia — Fábrica Antônio Carlos", 10, "Analista de qualidade", ContractType.Clt, ExperienceLevel.Analyst, 4000, 4800,
+            "40h semanais",
+            "Controle de qualidade da produção de alimentos.",
+            "Analisar amostras; manter os registros de qualidade; apoiar auditorias sanitárias.",
+            "Formação em Engenharia de Alimentos, Química ou áreas afins.", "Conhecimento em APPCC.",
+            "Transporte fretado, refeição e plano de saúde.", PublishedDaysAgo: 13),
+        new("Colônia — CD Tijuquinhas", 8, "Conferente de carga", ContractType.Clt, ExperienceLevel.Junior, 2200, 2500,
+            "44h semanais",
+            "Conferência de cargas no centro de distribuição de Governador Celso Ramos.",
+            "Conferir notas e volumes; registrar divergências; organizar a expedição.",
+            "Ensino médio completo e experiência com conferência.", null, "Vale-transporte e refeição.", PublishedDaysAgo: 3),
+        new("Colônia — CD Tijuquinhas", 8, "Motorista de entregas (CNH D)", ContractType.Clt, ExperienceLevel.MidLevel, 3200, 3800,
+            "44h semanais",
+            "Entregas para mercados e restaurantes da Grande Florianópolis.",
+            "Conduzir o caminhão de entregas; conferir mercadorias com os clientes; zelar pelo veículo.",
+            "CNH categoria D.", null, "Refeição, plano de saúde e seguro de vida.", Status: JobStatus.Paused),
+        new("Maré Alta — Ribeirão da Ilha", 4, "Chef de cozinha", ContractType.Clt, ExperienceLevel.Specialist, 5500, 7000,
+            "44h semanais, terça a domingo",
+            "Chef para o restaurante de frutos do mar no Ribeirão da Ilha.",
+            "Criar e padronizar o cardápio; liderar a cozinha; controlar custos e fornecedores.",
+            "Experiência como chef em restaurante.", "Especialização em frutos do mar e ostras.",
+            "Refeição no local e participação nos resultados.", PublishedDaysAgo: 6),
+        new("Maré Alta — Ribeirão da Ilha", 4, "Atendente de salão", ContractType.Temporary, ExperienceLevel.NoExperience, 1900, null,
+            "Finais de semana e feriados durante a temporada",
+            "Atendimento no salão do restaurante na alta temporada.",
+            "Atender mesas; anotar pedidos; organizar o salão.",
+            "Simpatia e disponibilidade aos finais de semana.", null, "Refeição no local e gorjetas.", DeadlineInDays: 20, PublishedDaysAgo: 1),
+        new("Maré Alta — Capoeiras", 11, "Auxiliar de limpeza", ContractType.Clt, ExperienceLevel.Auxiliary, 1650, 1800,
+            "44h semanais",
+            "Limpeza do salão e da cozinha do restaurante de Capoeiras.",
+            "Higienizar salão, cozinha e banheiros; recolher o lixo; organizar materiais de limpeza.",
+            "Ensino fundamental.", null, "Vale-transporte e refeição no local."),
+        new("Maré Alta — Capoeiras", 4, "Cozinheiro(a) de buffet", ContractType.Clt, ExperienceLevel.Junior, 2400, 2800,
+            "44h semanais, segunda a sábado",
+            "Preparação do buffet por quilo do almoço.",
+            "Preparar pratos quentes e saladas; repor o buffet; seguir as normas de segurança alimentar.",
+            "Experiência em cozinha.", null, "Refeição no local e vale-transporte.", PublishedDaysAgo: 4),
     ];
 
     private static Candidate[] CandidateSeeds(string passwordHash, DateOnly today) =>

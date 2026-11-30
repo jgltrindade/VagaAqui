@@ -34,6 +34,39 @@ public sealed class SeedTests(VagaAquiApiFactory factory) : IntegrationTestBase(
     }
 
     [Fact]
+    public async Task Companies_added_to_the_seed_reach_databases_that_were_already_seeded()
+    {
+        var email = $"restaurante{DevelopmentDataSeeder.EmailDomain}";
+        await using (var first = Factory.Services.CreateAsyncScope())
+        {
+            await first.ServiceProvider.GetRequiredService<DevelopmentDataSeeder>().SeedAsync(Ct);
+        }
+
+        // Simula um banco populado antes da ampliação do seed: a empresa (com estabelecimentos e vagas) ainda não existe.
+        await WithDbAsync(async db =>
+        {
+            var company = await db.Companies.Include(c => c.User).Include(c => c.Establishments)
+                .SingleAsync(c => c.User.Email == email, Ct);
+            db.Jobs.RemoveRange(await db.Jobs.Where(j => j.CompanyId == company.Id).ToListAsync(Ct));
+            db.Establishments.RemoveRange(company.Establishments);
+            db.Companies.Remove(company);
+            db.Users.Remove(company.User);
+            await db.SaveChangesAsync(Ct);
+        });
+        var othersBefore = await WithDbAsync(db => db.Jobs.Where(j => j.Company.User.Email.EndsWith(DevelopmentDataSeeder.EmailDomain))
+            .Select(j => new { j.Id, j.Title }).ToListAsync(Ct));
+
+        await using var scope = Factory.Services.CreateAsyncScope();
+        Assert.True(await scope.ServiceProvider.GetRequiredService<DevelopmentDataSeeder>().SeedAsync(Ct));
+
+        var restored = await WithDbAsync(db => db.Jobs.Where(j => j.Company.User.Email == email).Select(j => j.Title).ToListAsync(Ct));
+        var othersAfter = await WithDbAsync(db => db.Jobs.Where(j => j.Company.User.Email.EndsWith(DevelopmentDataSeeder.EmailDomain) && j.Company.User.Email != email)
+            .Select(j => new { j.Id, j.Title }).ToListAsync(Ct));
+        Assert.Contains("Chef de cozinha", restored);
+        Assert.Equal(othersBefore.OrderBy(j => j.Id), othersAfter.OrderBy(j => j.Id)); // nada duplicado nem alterado
+    }
+
+    [Fact]
     public async Task Sample_applications_are_added_to_databases_seeded_before_stage_6()
     {
         await using (var first = Factory.Services.CreateAsyncScope())

@@ -150,17 +150,17 @@ dotnet run --project src/VagaAqui.API -- --migrate   # só as migrations
 dotnet run --project src/VagaAqui.API -- --seed      # migrations + dados fictícios (somente Development)
 ```
 
-O seed é idempotente: pode ser executado de novo sem duplicar dados. Ele cria:
+O seed é idempotente e incremental: pode ser executado de novo sem duplicar dados, e empresas acrescentadas a ele depois chegam também a bancos já populados (os dados existentes não são alterados). Ele cria:
 
-- **8 empresas** fictícias com **14 estabelecimentos** espalhados pela Grande Florianópolis, a distâncias entre 1 e ~50 km do Centro (Centro, Trindade, Estreito, Itacorubi, Lagoa, Campeche, Canasvieiras, Ingleses, São José, Palhoça, Biguaçu, Tijucas e Garopaba), para testar todos os raios;
-- **23 vagas** em várias categorias e status: publicadas, rascunho, pausada, encerrada e uma publicada com prazo vencido;
+- **15 empresas** fictícias com **29 estabelecimentos** espalhados pela Grande Florianópolis, a distâncias entre 1 e ~50 km do Centro (bairros da Ilha e do Continente, São José, Palhoça, Biguaçu, Santo Amaro da Imperatriz, Antônio Carlos, Governador Celso Ramos, Tijucas e Garopaba), para testar todos os raios;
+- **51 vagas** em várias categorias, níveis (por cargo e por experiência), contratos e status: publicadas, rascunho, pausadas, encerrada e uma publicada com prazo vencido;
 - **3 candidatos** com **6 candidaturas** em estágios diferentes e 2 vagas salvas.
 
 Todos os e-mails usam o domínio reservado `.test`. **Senha de todas as contas: `VagaAqui@2026`.** As coordenadas são fixas: o seed não consulta o Nominatim.
 
 | Perfil | E-mail |
 |---|---|
-| Empresa | `padaria@vagaaqui.test`, `mercado@vagaaqui.test`, `clinica@vagaaqui.test`, `techmar@vagaaqui.test`, `hotel@vagaaqui.test`, `logsul@vagaaqui.test`, `escola@vagaaqui.test`, `construtora@vagaaqui.test` |
+| Empresa | `padaria@vagaaqui.test`, `mercado@vagaaqui.test`, `clinica@vagaaqui.test`, `techmar@vagaaqui.test`, `hotel@vagaaqui.test`, `logsul@vagaaqui.test`, `escola@vagaaqui.test`, `construtora@vagaaqui.test`, `farmacia@vagaaqui.test`, `autocenter@vagaaqui.test`, `contabil@vagaaqui.test`, `pousada@vagaaqui.test`, `academia@vagaaqui.test`, `alimentos@vagaaqui.test`, `restaurante@vagaaqui.test` |
 | Candidato | `candidata.ana@vagaaqui.test`, `candidato.bruno@vagaaqui.test`, `candidata.carla@vagaaqui.test` |
 
 As migrations também podem ser aplicadas com o `dotnet-ef` (ferramenta local): `dotnet tool restore` e `dotnet ef database update --project src/VagaAqui.Infrastructure --startup-project src/VagaAqui.API --connection "..."`.

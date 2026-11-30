@@ -8,7 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { debounceTime, distinctUntilChanged, map } from 'rxjs';
 import { ContractType, ExperienceLevel } from '../../../core/models/job.model';
-import { CONTRACT_TYPE_LABELS, EXPERIENCE_LEVEL_LABELS, options } from '../../../core/models/labels';
+import { CONTRACT_TYPE_LABELS, EXPERIENCE_LEVEL_GROUPS, options } from '../../../core/models/labels';
 import { SearchFilters } from '../../../core/models/search.model';
 import { JobService } from '../../../core/services/job.service';
 
@@ -37,10 +37,14 @@ import { JobService } from '../../../core/services/job.service';
         </mat-select>
       </mat-form-field>
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Experiência</mat-label>
+        <mat-label>Nível</mat-label>
         <mat-select formControlName="experienceLevels" multiple>
-          @for (o of experienceLevels; track o.value) {
-            <mat-option [value]="o.value">{{ o.label }}</mat-option>
+          @for (group of experienceLevelGroups; track group.label) {
+            <mat-optgroup [label]="group.label">
+              @for (o of group.options; track o.value) {
+                <mat-option [value]="o.value">{{ o.label }}</mat-option>
+              }
+            </mat-optgroup>
           }
         </mat-select>
       </mat-form-field>
@@ -82,7 +86,7 @@ export class JobFilters {
   readonly valueChange = output<SearchFilters>();
 
   protected readonly contractTypes = options(CONTRACT_TYPE_LABELS);
-  protected readonly experienceLevels = options(EXPERIENCE_LEVEL_LABELS);
+  protected readonly experienceLevelGroups = EXPERIENCE_LEVEL_GROUPS;
   protected readonly categories = toSignal(inject(JobService).getCategories(), { initialValue: [] });
 
   protected readonly form = inject(NonNullableFormBuilder).group({

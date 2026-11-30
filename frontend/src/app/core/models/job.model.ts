@@ -1,7 +1,21 @@
 import { JobViewerContext } from './application.model';
 
 export type ContractType = 'Clt' | 'Pj' | 'Internship' | 'Apprentice' | 'Temporary' | 'SelfEmployed';
-export type ExperienceLevel = 'NoExperience' | 'Internship' | 'Junior' | 'MidLevel' | 'Senior' | 'Specialist';
+/** Nível da vaga: por experiência (júnior, pleno...) ou por cargo (auxiliar, analista...). */
+export type ExperienceLevel =
+  | 'NoExperience'
+  | 'Internship'
+  | 'Junior'
+  | 'MidLevel'
+  | 'Senior'
+  | 'Specialist'
+  | 'Auxiliary'
+  | 'Assistant'
+  | 'Technician'
+  | 'Analyst'
+  | 'Supervisor'
+  | 'Coordinator'
+  | 'Manager';
 export type JobStatus = 'Draft' | 'Published' | 'Paused' | 'Closed';
 
 export interface PagedResult<T> {
