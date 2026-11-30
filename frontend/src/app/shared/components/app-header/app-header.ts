@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
@@ -16,6 +16,7 @@ import { Logo } from '../logo/logo';
   selector: 'va-app-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, RouterLinkActive, MatButtonModule, MatDividerModule, MatIconModule, MatMenuModule, Logo],
+  host: { '[class.is-capsule]': 'capsule()' },
   template: `
     <header class="header">
       <div class="header__inner va-container">
@@ -62,10 +63,15 @@ import { Logo } from '../logo/logo';
     </header>
   `,
   styles: `
-    .header {
+    /* Container: as regras responsivas seguem a largura do header (a cápsula é mais estreita que a tela). */
+    :host {
+      display: block;
       position: sticky;
       top: 0;
       z-index: 1000;
+      container-type: inline-size;
+    }
+    .header {
       background: color-mix(in srgb, var(--mat-sys-surface) 92%, transparent);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--mat-sys-outline-variant);
@@ -85,7 +91,45 @@ import { Logo } from '../logo/logo';
     }
     .header__nav a:hover { background: var(--mat-sys-surface-container); }
     .header__nav a.is-active { color: var(--va-brand-primary); background: var(--va-brand-primary-soft); }
-    @media (max-width: 700px) {
+
+    /*
+     * Cápsula de vidro flutuante (telas cheias, como o mapa). No computador fica sobre o mapa,
+     * à direita da lista; no celular, no topo da tela. A página não reserva espaço para ela.
+     */
+    :host(.is-capsule) {
+      position: fixed;
+      top: var(--va-capsule-inset);
+      left: calc(var(--va-search-panel) + var(--va-capsule-inset));
+      right: var(--va-capsule-inset);
+      z-index: 1100;
+    }
+    :host(.is-capsule) .header {
+      border: 1px solid rgb(255 255 255 / 0.75);
+      border-radius: 999px;
+      background: rgb(255 255 255 / 0.66);
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 1px rgb(15 23 42 / 0.06),
+        0 10px 30px rgb(15 23 42 / 0.14), 0 1px 3px rgb(15 23 42 / 0.08);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      backdrop-filter: blur(20px) saturate(180%);
+    }
+    :host(.is-capsule) .header__inner {
+      height: calc(var(--va-capsule-height) - 2px); /* a borda de 1px completa a altura */
+      max-width: none;
+      padding-inline: 22px 8px;
+    }
+    :host(.is-capsule) .header__nav a,
+    :host(.is-capsule) .header__actions a,
+    :host(.is-capsule) .header__user { border-radius: 999px; }
+    :host(.is-capsule) .header__nav a:hover { background: rgb(15 23 42 / 0.06); }
+    @supports not (backdrop-filter: blur(1px)) {
+      :host(.is-capsule) .header { background: rgb(255 255 255 / 0.97); }
+    }
+    @media (max-width: 860px) {
+      :host(.is-capsule) { left: var(--va-capsule-inset); }
+      :host(.is-capsule) .header__inner { padding-inline: 16px 6px; }
+    }
+
+    @container (max-width: 700px) {
       .header__nav { margin-left: 4px; }
       .header__nav span { display: none; }
     }
@@ -111,11 +155,11 @@ import { Logo } from '../logo/logo';
     }
     .menu__info { display: grid; padding: 12px 16px; gap: 2px; }
     .menu__info small { color: var(--mat-sys-on-surface-variant); }
-    @media (max-width: 600px) {
+    @container (max-width: 600px) {
       .header__name { display: none; }
     }
     /* Celulares estreitos (360 px): tudo precisa caber sem rolagem horizontal. */
-    @media (max-width: 480px) {
+    @container (max-width: 480px) {
       .header__inner { gap: 4px; padding-inline: 12px; }
       .header__nav { margin-left: 0; gap: 0; }
       .header__nav a { padding: 8px; }
@@ -129,6 +173,9 @@ import { Logo } from '../logo/logo';
   `,
 })
 export class AppHeader {
+  /** Cápsula flutuante em vez da barra de largura total (telas cheias, como o mapa). */
+  readonly capsule = input(false);
+
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);

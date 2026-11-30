@@ -45,7 +45,7 @@ import { MatIconModule } from '@angular/material/icon';
       border-radius: var(--va-radius-lg) 0 0 var(--va-radius-lg);
       background:
         radial-gradient(circle at 80% 15%, rgb(232 87 58 / 0.35), transparent 45%),
-        linear-gradient(155deg, #0f766e, #0b3b37);
+        linear-gradient(155deg, var(--va-brand-primary), var(--va-brand-dark));
       color: #fff;
       padding: 48px 40px;
       display: flex;

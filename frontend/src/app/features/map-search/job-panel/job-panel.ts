@@ -52,10 +52,13 @@ import { JobViewState, loadJob } from '../../jobs/job-details/job-details.page';
     </div>
   `,
   styles: `
-    /* Flutua sobre o mapa, encostado na lista: lista e mapa não mudam de tamanho. */
+    /*
+     * Flutua sobre o mapa, encostado na lista: lista e mapa não mudam de tamanho.
+     * Começa abaixo da cápsula do header (--va-map-top-inset), sem cobri-la.
+     */
     :host {
       position: absolute;
-      top: 12px;
+      top: var(--va-map-top-inset, 12px);
       bottom: 12px;
       left: 12px;
       z-index: 1000; /* acima dos marcadores e popups do Leaflet */
@@ -90,17 +93,22 @@ import { JobViewState, loadJob } from '../../jobs/job-details/job-details.page';
       text-align: center;
       color: var(--mat-sys-on-surface-variant);
     }
-    /* No celular, ocupa a tela inteira abaixo do cabeçalho (lista e mapa ficam por trás). */
+    /*
+     * No celular, ocupa a tela inteira (lista e mapa ficam por trás). A cápsula do header (z-index 1100)
+     * continua por cima, e o conteúdo do painel começa abaixo dela.
+     */
     @media (max-width: 860px) {
       :host {
         position: fixed;
-        top: var(--va-header-height);
+        top: 0;
         right: 0;
         bottom: 0;
         left: 0;
-        z-index: 1200;
+        z-index: 1050;
         width: auto;
+        padding-top: var(--va-capsule-space);
         border-radius: 0;
+        box-shadow: none;
       }
     }
   `,

@@ -131,7 +131,7 @@ import { confirmAction } from '../../../shared/components/confirm-dialog/confirm
     .text { margin: 8px 0 0; white-space: pre-line; line-height: 1.6; }
     .muted { color: var(--mat-sys-on-surface-variant); }
     .skills { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
-    .skills li { padding: 2px 10px; border-radius: 999px; background: var(--va-brand-primary-soft); color: #0b3b37; font: var(--mat-sys-label-medium); }
+    .skills li { padding: 2px 10px; border-radius: 999px; background: var(--va-brand-primary-soft); color: var(--va-brand-ink); font: var(--mat-sys-label-medium); }
     .entry { display: grid; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
     .entry:last-child { border-bottom: none; }
     .actions { display: grid; gap: 8px; }

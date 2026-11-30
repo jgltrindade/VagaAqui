@@ -71,6 +71,18 @@ export class MapSearchStore {
   readonly selectionSource = signal<SelectionSource | null>(null);
 
   readonly groups = computed(() => groupByLocation(this.items()));
+  /**
+   * Vagas destacadas na lista: ao escolher um local no mapa, todas as vagas dele; ao escolher
+   * na lista, só a vaga clicada.
+   */
+  readonly highlightedJobIds = computed(() => {
+    const id = this.selectedJobId();
+    if (id === null) {
+      return new Set<number>();
+    }
+    const group = this.selectionSource() === 'map' ? this.groupOf(id) : undefined;
+    return new Set(group ? group.jobs.map((j) => j.id) : [id]);
+  });
   readonly hasMore = computed(() => this.items().length < this.total());
   readonly hasSearched = computed(() => this.searchVersion() > 0);
 

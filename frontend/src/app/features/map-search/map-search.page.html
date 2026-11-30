@@ -46,19 +46,7 @@
         </ul>
       }
 
-      <div class="radius">
-        <span id="radius-label">Raio de busca</span>
-        <mat-button-toggle-group
-          [value]="store.radiusKm()"
-          (change)="onRadiusChange($event.value)"
-          aria-labelledby="radius-label"
-          hideSingleSelectionIndicator
-        >
-          @for (r of radii; track r) {
-            <mat-button-toggle [value]="r">{{ r }} km</mat-button-toggle>
-          }
-        </mat-button-toggle-group>
-      </div>
+      <va-radius-slider [value]="store.radiusKm()" (valueChange)="onRadiusChange($event)" />
 
       <mat-expansion-panel class="more-filters">
         <mat-expansion-panel-header>
@@ -114,7 +102,7 @@
             <li>
               <va-job-card
                 [job]="job"
-                [selected]="store.selectedJobId() === job.id"
+                [selected]="store.highlightedJobIds().has(job.id)"
                 linkMode="panel"
                 (select)="selectFromList($event)"
                 (open)="openJob($event)"

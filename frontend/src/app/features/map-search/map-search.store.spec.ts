@@ -138,4 +138,18 @@ describe('MapSearchStore', () => {
     expect(store.groupOf(2)?.establishmentId).toBe(10);
     expect(store.selectionSource()).toBe('list');
   });
+
+  it('highlights every job of a location chosen on the map, but only the clicked job from the list', () => {
+    api.nearby.mockReturnValue(of(page([summary(1, 10), summary(2, 10), summary(3, 20)], 3)));
+    store.setReference(point);
+
+    store.select(1, 'map');
+    expect([...store.highlightedJobIds()]).toEqual([1, 2]);
+
+    store.select(2, 'list');
+    expect([...store.highlightedJobIds()]).toEqual([2]);
+
+    store.select(null, 'list');
+    expect(store.highlightedJobIds().size).toBe(0);
+  });
 });

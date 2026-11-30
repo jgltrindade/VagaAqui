@@ -20,6 +20,7 @@ import { JobCard } from '../../shared/components/job-card/job-card';
 import { JobFilters } from '../../shared/components/job-filters/job-filters';
 import { JobPanel } from './job-panel/job-panel';
 import { MapSearchStore } from './map-search.store';
+import { RadiusSlider } from './radius-slider/radius-slider';
 import { ResultsMap } from './results-map/results-map';
 import { activeFilterCount, stateFromParams, stateToParams } from './search-params';
 
@@ -50,6 +51,7 @@ export const JOB_PANEL_INSET = 440 + 12;
     JobCard,
     JobFilters,
     JobPanel,
+    RadiusSlider,
     ResultsMap,
   ],
   templateUrl: './map-search.page.html',
@@ -63,7 +65,6 @@ export class MapSearchPage implements OnInit {
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  protected readonly radii = SEARCH_RADII;
   protected readonly addressControl = new FormControl('', { nonNullable: true, validators: [Validators.minLength(3)] });
   protected readonly keywordControl = new FormControl('', { nonNullable: true });
 

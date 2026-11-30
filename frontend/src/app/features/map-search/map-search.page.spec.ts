@@ -11,6 +11,7 @@ import { MapSearchPage, distinctPlaces, shortLabel } from './map-search.page';
 import { LocationGroup } from './map-search.store';
 import { summary } from './map-search.store.spec';
 import { JobPanel } from './job-panel/job-panel';
+import { RadiusSlider } from './radius-slider/radius-slider';
 import { ResultsMap } from './results-map/results-map';
 import { stateFromParams, stateToParams } from './search-params';
 
@@ -152,6 +153,18 @@ describe('MapSearchPage', () => {
     await render({ lat: '-27.59', lng: '-48.54', vaga: '2' });
 
     expect(panel()?.jobId()).toBe(2);
+  });
+
+  it('searches again when the radius slider changes', async () => {
+    await render({ lat: '-27.59', lng: '-48.54', raio: '10' });
+
+    const slider = fixture.debugElement.query((d) => d.componentInstance instanceof RadiusSlider).componentInstance as RadiusSlider;
+    expect(slider.value()).toBe(10);
+    slider.valueChange.emit(25);
+    await fixture.whenStable();
+
+    expect(api.nearby).toHaveBeenLastCalledWith(expect.anything(), 25, expect.anything(), 1, 20);
+    expect(map().radiusKm()).toBe(25);
   });
 
   it('clicking the map sets a new reference point and searches again', async () => {

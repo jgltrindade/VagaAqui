@@ -188,7 +188,7 @@ h1 {
 .companies {
   margin-top: 64px;
   padding-block: 48px;
-  background: linear-gradient(135deg, #0f766e, #0b3b37);
+  background: linear-gradient(135deg, var(--va-brand-primary), var(--va-brand-dark));
   color: #fff;
 }
 

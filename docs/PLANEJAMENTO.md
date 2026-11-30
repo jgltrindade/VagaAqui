@@ -221,7 +221,7 @@ Candidate N──N Job (Favorite)
    - vagas do mesmo estabelecimento são agrupadas num único marcador com lista no popup, para evitar marcadores sobrepostos sem adicionar plugin de cluster;
    - lista e marcadores vêm da **mesma resposta**: a lista mostra os resultados paginados com "carregar mais" e o mapa exibe exatamente os itens já carregados.
 6. **Identidade visual:**
-   - tema Material 3 customizado em SCSS: primária verde-azulada (proximidade e confiança) e acento coral (oportunidade);
+   - tema Material 3 customizado em SCSS: primária grafite (sobriedade e confiança) e acento coral (oportunidade). A primeira versão usava verde-azulado (ver registro de decisões);
    - tipografia legível e espaçamentos com escala de 4/8 px;
    - cards de vaga com distância em destaque;
    - estados de carregamento (skeleton/spinner), estados vazios ilustrados e `MatSnackBar` para sucesso e erro.
@@ -385,3 +385,8 @@ Chat, IA, recomendações, pagamentos, assinaturas, avaliações, transporte pú
 | 7 | CSP `default-src 'none'` nas respostas da API (exceto Swagger em desenvolvimento) e limite global de 10 MB no corpo das requisições | Defesa em profundidade para arquivos enviados e contra requisições grandes demais (o padrão do Kestrel é 30 MB) |
 | 7 | Suporte opcional a proxy reverso (`ReverseProxy:*`), com lista obrigatória de proxies confiáveis | Sem isso, atrás de um proxy o limite por IP bloquearia todos os usuários juntos; aceitar o cabeçalho de qualquer origem permitiria falsificar o IP |
 | 7 | Cabeçalho compacto em celulares de 360 px (sem "Criar conta", que segue acessível pela tela de login) | A auditoria automática em todas as telas encontrou rolagem horizontal de 18 px causada pelo cabeçalho |
+| Pós-MVP | Detalhes da vaga num painel sobre o mapa, ao lado da lista, em vez de navegar para outra página; vaga aberta guardada na URL (`?vaga=`) | O candidato compara vagas sem perder a busca, a lista nem o enquadramento do mapa |
+| Pós-MVP | Paleta trocada de verde-azulado para **grafite + coral**: tema regenerado pelo schematic `theme-color` (primária `#334155`, terciária `#E8573A`, neutra `#64748B`), primária do Material fixada na cor-base e cores fixas trocadas por tokens (`--va-brand-ink`, `--va-brand-dark`) | Escolha de identidade visual. Com os tokens, uma nova troca de paleta exige mudar só `styles.scss`, o tema gerado e a `theme-color` do `index.html` |
+| Pós-MVP | Header em **cápsula de vidro** flutuante nas telas cheias (mapa), no lugar da barra; rodapé omitido nessas telas. Painel da vaga, controles e enquadramento do mapa começam abaixo da cápsula (`--va-map-top-inset`) | O mapa ganha a altura total da tela sem que nada fique escondido sob o header |
+| Pós-MVP | Raio de busca em **slider** com paradas fixas (1 a 50 km), buscando só ao soltar | Os botões quebravam em duas linhas no painel; o slider ocupa uma linha e evita uma busca por parada durante o arraste |
+| Pós-MVP | **Cartão do local** (vidro) no lugar do popup simples: empresa, bairro, distância e uma linha por vaga com salário e contrato; a lista destaca todas as vagas do local escolhido no mapa | O popup antigo repetia a empresa em cada vaga e não mostrava salário nem contrato. O vidro ficou só no cartão: no painel da vaga, com muito texto, o fundo sólido lê melhor |

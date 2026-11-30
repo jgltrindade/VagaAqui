@@ -14,7 +14,8 @@ import * as L from 'leaflet';
 import { GeoPoint } from '../../../core/models/company.model';
 import { ReferencePoint } from '../../../core/models/search.model';
 import { DEFAULT_CENTER, addOsmTiles, pinIcon } from '../../../shared/components/map/map-config';
-import { escapeHtml, formatDistance } from '../../../shared/pipes/format.pipes';
+import { CONTRACT_TYPE_LABELS } from '../../../core/models/labels';
+import { escapeHtml, formatDistance, formatSalary } from '../../../shared/pipes/format.pipes';
 import { LocationGroup, SelectionSource } from '../map-search.store';
 
 const REFERENCE_ICON = L.divIcon({
@@ -138,11 +139,13 @@ export class ResultsMap implements OnDestroy {
       return;
     }
     const center = L.latLng(reference.latitude, reference.longitude);
+    // O Leaflet desenha em SVG com cores literais: lê a cor da marca do tema.
+    const brand = getComputedStyle(this.mapElement().nativeElement).getPropertyValue('--va-brand-primary').trim() || '#334155';
     this.circle = L.circle(center, {
       radius: this.radiusKm() * 1000,
-      color: '#0f766e',
+      color: brand,
       weight: 2,
-      fillColor: '#0f766e',
+      fillColor: brand,
       fillOpacity: 0.07,
       interactive: false,
     }).addTo(this.map);
@@ -164,7 +167,13 @@ export class ResultsMap implements OnDestroy {
         title: count > 1 ? `${count} vagas neste local` : group.jobs[0].title,
         riseOnHover: true,
       })
-        .bindPopup(popupHtml(group), { maxWidth: 280, autoPanPadding: [24, 24] })
+        .bindPopup(popupHtml(group), {
+          className: 'va-place-popup',
+          minWidth: 288,
+          maxWidth: 288,
+          autoPanPaddingTopLeft: [24, this.topInset() + 24],
+          autoPanPaddingBottomRight: [24, 24],
+        })
         .on('click', () => this.jobSelect.emit(group.jobs[0].id));
       marker.addTo(this.markersLayer);
       this.markers.set(group.establishmentId, { marker, group });
@@ -186,21 +195,32 @@ export class ResultsMap implements OnDestroy {
   private fitToRadius(): void {
     this.pendingFit = false;
     if (this.map && this.circle) {
-      // A área coberta pelo painel da vaga (à esquerda) não conta como espaço visível.
-      this.map.fitBounds(this.circle.getBounds(), { paddingTopLeft: [this.leftInset() + 24, 24], paddingBottomRight: [24, 24] });
+      // As áreas cobertas pelo painel da vaga (à esquerda) e pela cápsula do header (no topo) não contam.
+      this.map.fitBounds(this.circle.getBounds(), {
+        paddingTopLeft: [this.leftInset() + 24, this.topInset() + 24],
+        paddingBottomRight: [24, 24],
+      });
     }
   }
 
   /**
-   * Centro do mapa que deixa o ponto no meio da área visível (à direita do painel da vaga, quando aberto).
+   * Centro do mapa que deixa o ponto no meio da área visível: à direita do painel da vaga (quando aberto)
+   * e abaixo da cápsula do header.
    */
   private visibleCenterFor(target: L.LatLng, zoom: number): L.LatLng {
-    const inset = this.leftInset();
-    if (!this.map || inset <= 0) {
+    const left = this.leftInset();
+    const top = this.topInset();
+    if (!this.map || (left <= 0 && top <= 0)) {
       return target;
     }
-    const point = this.map.project(target, zoom).subtract([inset / 2, 0]);
+    const point = this.map.project(target, zoom).subtract([left / 2, top / 2]);
     return this.map.unproject(point, zoom);
+  }
+
+  /** Altura (px) coberta no topo pela cápsula do header, definida pela página em --va-map-top-inset. */
+  private topInset(): number {
+    const value = getComputedStyle(this.mapElement().nativeElement).getPropertyValue('--va-map-top-inset');
+    return Number.parseFloat(value) || 0;
   }
 
   private isVisible(): boolean {
@@ -223,18 +243,32 @@ export class ResultsMap implements OnDestroy {
   }
 }
 
-function popupHtml(group: LocationGroup): string {
+/**
+ * Cartão do local: estabelecimento (empresa, bairro e distância) no topo e uma linha por vaga,
+ * com categoria, salário e contrato. Cada linha é um link: clique simples abre o painel da vaga.
+ */
+export function popupHtml(group: LocationGroup): string {
   const first = group.jobs[0];
-  const heading = group.jobs.length > 1 ? `<p class="va-popup__count">${group.jobs.length} vagas neste local</p>` : '';
-  const items = group.jobs
+  const count = group.jobs.length;
+  const badge = count > 1 ? ` <span class="va-place__count">${count} vagas</span>` : '';
+  const distance = first.distanceKm !== null ? ` · <strong>${formatDistance(first.distanceKm)}</strong>` : '';
+  const rows = group.jobs
     .map(
       (job) =>
-        `<li><a href="/vagas/${job.id}" data-job-id="${job.id}">${escapeHtml(job.title)}</a>` +
-        `<span>${escapeHtml(job.companyName)}</span></li>`,
+        `<li><a class="va-place__job" href="/vagas/${job.id}" data-job-id="${job.id}">` +
+        `<span class="va-place__icon material-symbols-outlined" aria-hidden="true">${escapeHtml(job.categoryIcon)}</span>` +
+        `<span class="va-place__body"><span class="va-place__title">${escapeHtml(job.title)}</span>` +
+        `<span class="va-place__tags"><span class="va-place__salary">${escapeHtml(formatSalary(job.salaryMin, job.salaryMax))}</span>` +
+        `<span>${escapeHtml(CONTRACT_TYPE_LABELS[job.contractType])}</span></span></span>` +
+        `<span class="va-place__chevron material-symbols-outlined" aria-hidden="true">chevron_right</span></a></li>`,
     )
     .join('');
-  const distance = first.distanceKm !== null ? `<p class="va-popup__distance">${formatDistance(first.distanceKm)} do ponto de busca</p>` : '';
-  return `<div class="va-popup">${heading}<ul>${items}</ul><p class="va-popup__place">${escapeHtml(first.neighborhood)}, ${escapeHtml(first.city)}</p>${distance}</div>`;
+  return (
+    `<div class="va-place"><div class="va-place__head">` +
+    `<p class="va-place__company">${escapeHtml(first.companyName)}${badge}</p>` +
+    `<p class="va-place__where">${escapeHtml(first.neighborhood)}, ${escapeHtml(first.city)}${distance}</p>` +
+    `</div><ul class="va-place__jobs" aria-label="Vagas neste local">${rows}</ul></div>`
+  );
 }
 
 function round(value: number): number {

@@ -1,5 +1,11 @@
 # VagaAqui
 
+[![CI](https://github.com/jgltrindade/VagaAqui/actions/workflows/ci.yml/badge.svg)](https://github.com/jgltrindade/VagaAqui/actions/workflows/ci.yml)
+[![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-0f766e.svg)](LICENSE)
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
+![Angular 22](https://img.shields.io/badge/Angular-22-DD0031?logo=angular&logoColor=white)
+![MySQL 8.4](https://img.shields.io/badge/MySQL-8.4-4479A1?logo=mysql&logoColor=white)
+
 Plataforma web de vagas de emprego **presenciais** com **busca geográfica**: o candidato informa um endereço, usa a localização atual ou clica no mapa e vê as oportunidades dentro do raio escolhido (1 a 50 km), ordenadas da mais próxima para a mais distante.
 
 > **Status:** MVP concluído. As 7 etapas do plano foram entregues e o cenário de aceite (14 passos) é verificado automaticamente.
@@ -9,6 +15,8 @@ Plataforma web de vagas de emprego **presenciais** com **busca geográfica**: o 
 
 **Para candidatos**
 - Busca por mapa a partir de um endereço (geocodificado), da localização atual ou de um clique no mapa, com raio de 1 a 50 km. A lista e os marcadores ficam sincronizados.
+- Cartão do local ao clicar num marcador: estabelecimento, distância e as vagas daquele ponto com salário e contrato. A lista destaca todas as vagas do local.
+- Detalhes da vaga num painel sobre o mapa, ao lado da lista, sem sair da busca (tela cheia no celular). O link da busca guarda a vaga aberta.
 - Busca tradicional por palavra-chave (ignora acentos), cargo, cidade, categoria, contratação, nível, faixa salarial e data.
 - Perfil profissional com experiências, formação, habilidades e currículo em PDF.
 - Candidatura com mensagem, acompanhamento do processo seletivo e vagas salvas.
@@ -18,6 +26,18 @@ Plataforma web de vagas de emprego **presenciais** com **busca geográfica**: o 
 - Vagas com ciclo de vida completo: rascunho, publicada, pausada e encerrada.
 - Candidatos por vaga, perfil completo, currículo e decisão do processo seletivo.
 - Painel com indicadores de vagas e candidaturas.
+
+## Telas
+
+![Busca por mapa: lista de vagas, marcadores dentro do raio de 10 km e o cartão de um local com duas vagas](docs/images/mapa-resultados.png)
+
+![Vaga aberta no painel sobre o mapa, ao lado da lista](docs/images/mapa-painel-vaga.png)
+
+| Painel da empresa | Painel do candidato | Celular |
+|---|---|---|
+| ![Painel da empresa com indicadores de vagas e candidaturas](docs/images/painel-empresa.png) | ![Painel do candidato com perfil e últimas candidaturas](docs/images/painel-candidato.png) | ![Detalhes da vaga em tela cheia no celular](docs/images/celular-painel-vaga.png) |
+
+<sub>Dados fictícios do seed de desenvolvimento.</sub>
 
 ## Stack
 
@@ -57,7 +77,8 @@ VagaAqui/
 │   ├── tests/                   # VagaAqui.UnitTests, VagaAqui.IntegrationTests
 │   └── scripts/                 # SQL de preparação do MySQL
 ├── frontend/src/app/            # core/ (serviços, guards, interceptor), shared/, features/
-├── docs/                        # Documentação do projeto
+├── docs/                        # Documentação do projeto e capturas de tela (docs/images)
+├── .github/workflows/ci.yml     # Integração contínua (GitHub Actions)
 └── docker-compose.yml           # MySQL opcional em container
 ```
 
@@ -87,7 +108,7 @@ Acesse <http://localhost:4200> e entre com uma conta de exemplo, por exemplo `ca
 4. Saia e entre como candidato (ou crie uma conta de candidato).
 5. Em **Mapa de vagas**, digite um endereço próximo, use **Usar minha localização** ou clique no mapa.
 6. Escolha o raio. A lista e o mapa mostram as vagas do raio, com a distância de cada uma.
-7. Clique num card (o mapa destaca o marcador) e abra a vaga.
+7. Clique num card (o mapa destaca o marcador) e no título da vaga: os detalhes abrem no painel ao lado da lista.
 8. Clique em **Candidatar-me**.
 9. Entre como a empresa: **Vagas → número de candidaturas → candidato**. Veja o perfil e o currículo e clique em **Chamar para o processo seletivo**.
 10. Entre como o candidato: **Minhas candidaturas** mostra o status atualizado.
@@ -199,6 +220,7 @@ npm test -- --watch=false
 - **Backend:** testes unitários (regras de vaga e candidatura, Haversine, validações, cliente do Nominatim) e testes de integração contra o MySQL real `vagaaqui_test`, que é **apagado e recriado** a cada execução. Sem `ConnectionStrings:Test`, os testes de integração aparecem como ignorados.
 - **Frontend:** serviços, guards, interceptor, formulários, sincronização entre lista e mapa, candidatura e avaliação.
 - **Segurança:** `EndpointSecurityTests` mantém a lista de endpoints públicos e falha se um endpoint novo ficar sem autorização.
+- **CI:** o workflow [`ci.yml`](.github/workflows/ci.yml) roda a cada push e pull request: build e testes do backend contra um MySQL 8.4 em container (com `--fail-skips on`, para que nenhum teste de integração seja ignorado), testes e build de produção do frontend e verificação de dependências vulneráveis (`dotnet list package --vulnerable` e `npm audit`).
 
 ## API
 
@@ -307,3 +329,7 @@ A palavra-chave ignora acentos e maiúsculas ("pao" encontra "Pão"). Curingas d
 | OpenStreetMap (tiles) | Mapa no frontend via Leaflet | Atribuição obrigatória; uso intenso exige provedor próprio de tiles |
 | Nominatim | Geocodificação de endereços, sempre pelo backend | Política de uso: no máximo 1 req/s, cache obrigatório, sem autocomplete, User-Agent identificado |
 | Google Fonts | Fontes Plus Jakarta Sans e Material Symbols | Carregadas no `index.html` |
+
+## Licença
+
+Distribuído sob a licença MIT. Veja [`LICENSE`](LICENSE).

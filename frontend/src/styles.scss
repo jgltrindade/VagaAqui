@@ -3,7 +3,7 @@
 
 // ---------------------------------------------------------------------------
 // Tema Material 3 — identidade VagaAqui
-// Primária verde-azulada (proximidade, confiança) e terciária coral (oportunidade).
+// Primária grafite (sobriedade, confiança) e terciária coral (oportunidade).
 // ---------------------------------------------------------------------------
 html {
   color-scheme: light;
@@ -22,11 +22,20 @@ html {
     )
   );
 
+  // O tom 40 gerado (#515f74) fica claro demais para "grafite": botões e links usam a cor-base.
+  @include mat.theme-overrides(
+    (
+      primary: #334155,
+    )
+  );
+
   // Tokens próprios da aplicação.
-  --va-brand-primary: #0f766e;
-  --va-brand-primary-soft: #e6f4f2;
+  --va-brand-primary: #334155;
+  --va-brand-primary-soft: #eef2f7;
+  --va-brand-ink: #1e293b; // texto sobre fundos suaves da marca
+  --va-brand-dark: #0f172a; // rodapé, degradês e avisos
   --va-brand-accent: #e8573a;
-  --va-footer-bg: #0b3b37;
+  --va-footer-bg: var(--va-brand-dark);
   --va-success: #1b7f4b;
   --va-warning: #a15c00;
   --va-radius-sm: 8px;
@@ -36,6 +45,17 @@ html {
   --va-shadow-md: 0 4px 12px rgb(16 24 40 / 0.08), 0 2px 4px rgb(16 24 40 / 0.06);
   --va-header-height: 64px;
   --va-container-max: 1200px;
+  // Telas cheias (mapa): header em cápsula flutuante. O espaço ocupado é recuo + altura + recuo,
+  // em px literal para que o mapa possa lê-lo (getComputedStyle) ao enquadrar e centralizar.
+  --va-search-panel: 420px;
+  --va-capsule-inset: 12px;
+  --va-capsule-height: 56px;
+  --va-capsule-space: 80px;
+
+  @media (max-width: 860px) {
+    --va-capsule-inset: 8px;
+    --va-capsule-space: 72px;
+  }
 
   // Botões e campos com cantos consistentes com a identidade.
   @include mat.button-overrides(
@@ -150,7 +170,7 @@ a {
   height: 18px;
   padding: 0 4px;
   border-radius: 9px;
-  background: #0b3b37;
+  background: var(--va-brand-dark);
   color: #fff;
   font: 700 11px/18px 'Plus Jakarta Sans', sans-serif;
   text-align: center;
@@ -158,6 +178,11 @@ a {
 
 .leaflet-container {
   font-family: inherit;
+}
+
+// Controles do mapa abaixo da cápsula do header, quando ela flutua sobre o mapa.
+.leaflet-top {
+  top: var(--va-map-top-inset, 0px);
 }
 
 // Ponto de referência da busca (endereço, localização atual ou clique no mapa)
@@ -187,51 +212,175 @@ a {
   to { transform: scale(1.6); opacity: 0; }
 }
 
-// Popups das vagas no mapa
-.va-popup {
-  font: 14px/1.4 'Plus Jakarta Sans', system-ui, sans-serif;
+// Cartão do local no mapa: popup do Leaflet sem a moldura padrão, com o mesmo vidro da cápsula do header.
+.va-place-popup {
+  --va-place-bg: rgb(255 255 255 / 0.7);
 
-  ul {
-    margin: 0;
+  .leaflet-popup-content-wrapper,
+  .leaflet-popup-tip {
+    background: var(--va-place-bg);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+  }
+
+  .leaflet-popup-content-wrapper {
     padding: 0;
-    list-style: none;
-    display: grid;
-    gap: 8px;
+    overflow: hidden;
+    border: 1px solid rgb(255 255 255 / 0.75);
+    border-radius: 16px;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 1px rgb(15 23 42 / 0.06),
+      0 10px 30px rgb(15 23 42 / 0.14), 0 1px 3px rgb(15 23 42 / 0.08);
   }
 
-  li {
-    display: grid;
+  .leaflet-popup-content {
+    margin: 0;
   }
 
-  a {
-    color: #0f766e;
-    font-weight: 700;
-    text-decoration: none;
+  .leaflet-popup-tip {
+    box-shadow: none;
+  }
+
+  .va-place__icon {
+    background: rgb(255 255 255 / 0.65);
+  }
+
+  // Sem suporte a desfoque: fundo quase opaco para manter a leitura.
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    --va-place-bg: rgb(255 255 255 / 0.97);
+  }
+
+  a.leaflet-popup-close-button {
+    top: 10px;
+    right: 10px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    color: #64748b;
+    font: 22px/28px system-ui, sans-serif;
 
     &:hover {
-      text-decoration: underline;
+      background: rgb(15 23 42 / 0.06);
+      color: #1e293b;
+    }
+  }
+}
+
+.va-place {
+  color: #1e293b;
+  font: 14px/1.4 'Plus Jakarta Sans', system-ui, sans-serif;
+
+  p {
+    margin: 0;
+  }
+
+  &__head {
+    padding: 14px 44px 12px 16px;
+    border-bottom: 1px solid rgb(15 23 42 / 0.08);
+  }
+
+  &__company {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  &__count {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--va-brand-primary);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    vertical-align: 2px;
+  }
+
+  &__where {
+    margin-top: 2px !important;
+    color: #64748b;
+    font-size: 12.5px;
+
+    strong {
+      color: #9a3412;
     }
   }
 
-  span,
-  .va-popup__place {
-    color: #4b5563;
-    font-size: 13px;
+  &__jobs {
+    display: grid;
+    gap: 2px;
+    max-height: 264px; // cerca de 4 vagas; o restante rola dentro do cartão
+    margin: 0;
+    padding: 6px;
+    overflow-y: auto;
+    list-style: none;
   }
 
-  .va-popup__count {
-    margin: 0 0 8px;
+  .leaflet-container &__job,
+  &__job {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 6px 8px 8px;
+    border-radius: 10px;
+    color: inherit;
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      background: rgb(15 23 42 / 0.05);
+    }
+  }
+
+  &__icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: var(--va-brand-primary-soft);
+    color: var(--va-brand-primary);
+    font-size: 20px;
+  }
+
+  &__body {
+    display: grid;
+    flex: 1;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  &__title {
+    font-size: 13.5px;
     font-weight: 700;
+    line-height: 1.25;
   }
 
-  .va-popup__place {
-    margin: 8px 0 0;
+  &__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+
+    span {
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: #e8edf4;
+      color: #334155;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .va-place__salary {
+      background: #e3f4ea;
+      color: #14532d;
+    }
   }
 
-  .va-popup__distance {
-    margin: 2px 0 0;
-    color: #9a3412;
-    font-weight: 600;
+  &__chevron {
+    flex: none;
+    color: #94a3b8;
+    font-size: 20px;
   }
 }
 
@@ -247,8 +396,8 @@ a {
 }
 
 .va-snack--info {
-  --mat-snack-bar-container-color: #0b3b37;
-  --mat-snack-bar-button-color: #9cf2e8;
+  --mat-snack-bar-container-color: var(--va-brand-dark);
+  --mat-snack-bar-button-color: #fdb39f;
 }
 
 .material-symbols-outlined {

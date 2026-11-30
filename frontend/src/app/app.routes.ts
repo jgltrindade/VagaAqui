@@ -12,6 +12,8 @@ export const routes: Routes = [
   {
     path: 'mapa',
     title: 'Vagas perto de você · VagaAqui',
+    // Lista e mapa ocupam a tela inteira abaixo do cabeçalho: sem rodapé.
+    data: { fullScreen: true },
     loadComponent: () => import('./features/map-search/map-search.page').then((m) => m.MapSearchPage),
   },
   {
