@@ -105,7 +105,7 @@ import { Logo } from '../logo/logo';
     }
     :host(.is-capsule) .header {
       border: 1px solid rgb(255 255 255 / 0.75);
-      border-radius: 999px;
+      border-radius: var(--va-radius-lg); /* mesmo raio do painel da vaga e dos cartões sobre o mapa */
       background: rgb(255 255 255 / 0.66);
       box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 1px rgb(15 23 42 / 0.06),
         0 10px 30px rgb(15 23 42 / 0.14), 0 1px 3px rgb(15 23 42 / 0.08);
@@ -119,7 +119,7 @@ import { Logo } from '../logo/logo';
     }
     :host(.is-capsule) .header__nav a,
     :host(.is-capsule) .header__actions a,
-    :host(.is-capsule) .header__user { border-radius: 999px; }
+    :host(.is-capsule) .header__user { border-radius: var(--va-radius-md); }
     :host(.is-capsule) .header__nav a:hover { background: rgb(15 23 42 / 0.06); }
     @supports not (backdrop-filter: blur(1px)) {
       :host(.is-capsule) .header { background: rgb(255 255 255 / 0.97); }
