@@ -310,8 +310,12 @@ A palavra-chave ignora acentos e maiúsculas ("pao" encontra "Pão"). Curingas d
 
 ## Publicação
 
-- **Frontend:** `npm run build` gera arquivos estáticos em `frontend/dist/vagaaqui/browser`. A configuração de produção chama a API em `/api` (mesmo domínio, via proxy reverso). Para outro domínio, ajuste `src/environments/environment.ts`. Configure o servidor para devolver `index.html` em rotas desconhecidas (SPA). Cabeçalho CSP sugerido: `default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'`.
-- **API:** `dotnet publish backend/src/VagaAqui.API -c Release`. Defina `ConnectionStrings__Default`, `Jwt__SigningKey`, `App__FrontendBaseUrl`, `Email__Smtp__*` e `Geocoding__Nominatim__Contact`. Atrás de proxy, habilite `ReverseProxy`. Aplique as migrations com `--migrate` antes de iniciar. A pasta `Storage:RootPath` precisa ser persistente; em hospedagem sem disco, troque `IFileStorage` por armazenamento de objetos.
+**Caminho pronto:** [`deploy/README.md`](deploy/README.md) publica tudo num servidor gratuito (Always Free da Oracle Cloud) com Docker Compose: MySQL, API e Caddy (site, proxy para `/api` e HTTPS automático). Com `DEMO_ENABLED=true`, o sistema vira uma **demonstração pública**: dados de exemplo criados na inicialização, contas de exemplo na tela de login (entrar em um clique) e restauração diária dos dados. A CI sobe essa pilha a cada push e testa site, API e login pelo Caddy.
+
+Para publicar de outra forma:
+
+- **Frontend:** `npm run build` gera arquivos estáticos em `frontend/dist/vagaaqui/browser`. A configuração de produção chama a API em `/api` (mesmo domínio, via proxy reverso). Para outro domínio, ajuste `src/environments/environment.ts`. Configure o servidor para devolver `index.html` em rotas desconhecidas (SPA). A CSP usada no Caddy está em [`deploy/Caddyfile`](deploy/Caddyfile).
+- **API:** `dotnet publish backend/src/VagaAqui.API -c Release` (ou a imagem de `backend/Dockerfile`). Defina `ConnectionStrings__Default`, `Jwt__SigningKey`, `App__FrontendBaseUrl`, `Email__Smtp__*` e `Geocoding__Nominatim__Contact`. Atrás de proxy, habilite `ReverseProxy` com `KnownProxies` (IPs) ou `KnownNetworks` (CIDR). Aplique as migrations com `--migrate` antes de iniciar (no modo demonstração isso é automático). A pasta `Storage:RootPath` precisa ser persistente; em hospedagem sem disco, troque `IFileStorage` por armazenamento de objetos.
 - **Mapas:** os tiles públicos do OpenStreetMap não suportam tráfego intenso; com volume real, use um provedor de tiles. O mesmo vale para o Nominatim público, que pode ser substituído por uma instância própria via `Geocoding:Nominatim:BaseUrl`.
 
 ## Limitações conhecidas e próximos passos

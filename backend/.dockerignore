@@ -1,0 +1,8 @@
+**/bin/
+**/obj/
+**/storage/
+tests/
+TestResults/
+scripts/
+*.user
+.vs/

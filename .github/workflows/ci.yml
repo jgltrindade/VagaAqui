@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "deploy/**"]
   pull_request:
   workflow_dispatch:
 
@@ -92,3 +92,61 @@ jobs:
 
       - name: Auditoria de dependências
         run: npm audit --audit-level=high
+
+  deploy-stack:
+    name: Deploy (Docker Compose)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: deploy
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Configuração de teste (.env com segredos descartáveis)
+        run: |
+          cp .env.example .env
+          sed -i "s|^DOMAIN=.*|DOMAIN=localhost|; s|^NOMINATIM_CONTACT=.*|NOMINATIM_CONTACT=ci|" .env
+          for key in MYSQL_ROOT_PASSWORD MYSQL_PASSWORD JWT_SIGNING_KEY; do
+            sed -i "s|^$key=.*|$key=$(openssl rand -hex 32)|" .env
+          done
+
+      - name: Build e subida da pilha (MySQL, API e Caddy)
+        run: docker compose up -d --build
+
+      - name: Testes de fumaça pelo Caddy (HTTPS)
+        run: |
+          set -euo pipefail
+          url=https://localhost
+          for i in $(seq 1 60); do
+            if curl -ksf "$url/api/health" > /dev/null; then break; fi
+            sleep 3
+          done
+          curl -ksf "$url/api/health" | grep -q '"database":"up"'
+
+          echo "Site e rota do Angular (fallback para o index.html), com CSP"
+          curl -ksf "$url/" | grep -q '<va-root'
+          curl -ksf "$url/mapa" | grep -q '<va-root'
+          curl -ksI "$url/" | grep -qi '^content-security-policy:.*script-src .self.'
+          asset=$(curl -ksf "$url/" | grep -oE 'main-[A-Za-z0-9_-]+\.js' | head -1)
+          curl -ksI "$url/$asset" | grep -qi '^cache-control:.*immutable'
+
+          echo "Demonstração: contas de exemplo e login"
+          demo=$(curl -ksf "$url/api/demo")
+          echo "$demo" | grep -q '"enabled":true'
+          email=$(echo "$demo" | jq -r '.accounts[] | select(.role == "Company") | .email')
+          password=$(echo "$demo" | jq -r '.accounts[] | select(.role == "Company") | .password')
+          curl -ksf -H 'Content-Type: application/json' -d "{\"email\":\"$email\",\"password\":\"$password\"}" "$url/api/auth/login" | grep -q accessToken
+
+          echo "Busca por proximidade com os dados de exemplo"
+          total=$(curl -ksf "$url/api/jobs/nearby?latitude=-27.5969&longitude=-48.5495&radiusKm=50&page=1&pageSize=5" | jq '.totalCount')
+          test "$total" -ge 20
+
+      - name: Logs em caso de falha
+        if: failure()
+        run: docker compose logs --no-color --tail 200
+
+      - name: Derrubar a pilha
+        if: always()
+        run: docker compose down -v
