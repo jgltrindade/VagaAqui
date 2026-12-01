@@ -1,5 +1,5 @@
 import { LocationGroup } from '../map-search.store';
-import { summary } from '../map-search.store.spec';
+import { summary } from '../map-search.testing';
 import { popupHtml } from './results-map';
 
 describe('popupHtml (cartão do local)', () => {

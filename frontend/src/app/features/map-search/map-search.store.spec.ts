@@ -5,32 +5,7 @@ import { PagedResult } from '../../core/models/job.model';
 import { JobSummary } from '../../core/models/search.model';
 import { JobSearchService } from '../../core/services/job-search.service';
 import { MapSearchStore, PAGE_SIZE, groupByLocation } from './map-search.store';
-
-export function summary(id: number, establishmentId: number, distanceKm: number | null = 1): JobSummary {
-  return {
-    id,
-    title: `Vaga ${id}`,
-    companyId: 1,
-    companyName: 'Empresa',
-    companyHasLogo: false,
-    categoryId: 1,
-    categoryName: 'Categoria',
-    categoryIcon: 'work',
-    contractType: 'Clt',
-    experienceLevel: 'Junior',
-    salaryMin: null,
-    salaryMax: null,
-    establishmentId,
-    neighborhood: 'Centro',
-    city: 'Florianópolis',
-    state: 'SC',
-    latitude: -27.59 + establishmentId / 1000,
-    longitude: -48.54,
-    publishedAt: new Date().toISOString(),
-    applicationDeadline: '2030-01-01',
-    distanceKm,
-  };
-}
+import { summary } from './map-search.testing';
 
 const page = (items: JobSummary[], totalCount: number, pageNumber = 1): PagedResult<JobSummary> => ({
   items,

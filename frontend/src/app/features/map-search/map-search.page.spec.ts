@@ -9,7 +9,7 @@ import { JobSearchService } from '../../core/services/job-search.service';
 import { JobService } from '../../core/services/job.service';
 import { MapSearchPage, distinctPlaces, shortLabel } from './map-search.page';
 import { LocationGroup } from './map-search.store';
-import { summary } from './map-search.store.spec';
+import { summary } from './map-search.testing';
 import { JobPanel } from './job-panel/job-panel';
 import { RadiusSlider } from './radius-slider/radius-slider';
 import { ResultsMap } from './results-map/results-map';
