@@ -3,7 +3,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AuthUser } from '../../../core/models/auth.model';
+import { signal } from '@angular/core';
 import { AuthService } from '../../../core/services/auth.service';
+import { DemoInfo, DemoService } from '../../../core/services/demo.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { LoginPage } from './login.page';
 
@@ -14,14 +16,28 @@ describe('LoginPage', () => {
 
   const company: AuthUser = { id: 1, email: 'rh@empresa.com', role: 'Company', displayName: 'Padaria' };
 
-  async function render(inputs: Record<string, string> = {}) {
+  const demoInfo: DemoInfo = {
+    enabled: true,
+    resetHour: 4,
+    accounts: [
+      { role: 'Candidate', label: 'Candidata de exemplo', email: 'ana@vagaaqui.test', password: 'Demo@2026' },
+      { role: 'Company', label: 'Empresa de exemplo', email: 'padaria@vagaaqui.test', password: 'Demo@2026' },
+    ],
+  };
+
+  async function render(inputs: Record<string, string> = {}, demo: DemoInfo = { enabled: false, resetHour: null, accounts: [] }) {
     auth = { login: vi.fn() };
+    const info = signal(demo);
     await TestBed.configureTestingModule({
       imports: [LoginPage],
       providers: [
         provideRouter([]),
         { provide: AuthService, useValue: auth },
         { provide: NotificationService, useValue: { success: vi.fn(), info: vi.fn(), error: vi.fn() } },
+        {
+          provide: DemoService,
+          useValue: { info, enabled: () => info().enabled, notice: () => 'Os dados são fictícios e restaurados todo dia às 4h.' },
+        },
       ],
     }).compileComponents();
     navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
@@ -91,5 +107,28 @@ describe('LoginPage', () => {
   it('explains an expired session', async () => {
     await render({ sessao: 'expirada' });
     expect(el().textContent).toContain('Sua sessão expirou');
+  });
+
+  it('offers forgot-password and no sample accounts outside the demo', async () => {
+    await render();
+
+    expect(el().querySelector('.demo')).toBeNull();
+    expect(el().textContent).toContain('Esqueci minha senha');
+  });
+
+  it('in the demo, signs in with a sample account in one click and hides forgot-password', async () => {
+    await render({}, demoInfo);
+    auth.login.mockReturnValue(of(company));
+
+    expect(el().querySelector('.demo')!.textContent).toContain('restaurados todo dia às 4h');
+    expect(el().textContent).not.toContain('Esqueci minha senha');
+
+    const buttons = [...el().querySelectorAll<HTMLButtonElement>('.demo button')];
+    expect(buttons.map((b) => b.textContent!.trim())).toEqual(['person Candidata de exemplo', 'storefront Empresa de exemplo']);
+    buttons[1].click();
+    await fixture.whenStable();
+
+    expect(auth.login).toHaveBeenCalledWith({ email: 'padaria@vagaaqui.test', password: 'Demo@2026' });
+    expect(navigate).toHaveBeenCalledWith('/empresa');
   });
 });

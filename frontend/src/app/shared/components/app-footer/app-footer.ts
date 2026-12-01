@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { environment } from '../../../../environments/environment';
+import { DemoService } from '../../../core/services/demo.service';
 import { ApiStatus } from '../api-status/api-status';
 import { Logo } from '../logo/logo';
 
@@ -17,6 +18,9 @@ import { Logo } from '../logo/logo';
         <div class="footer__meta">
           @if (showApiStatus) {
             <va-api-status />
+          }
+          @if (demo.enabled()) {
+            <small class="footer__demo">Demonstração · {{ demo.notice() }}</small>
           }
           <small>© {{ year }} VagaAqui · Projeto de portfólio</small>
         </div>
@@ -51,4 +55,5 @@ import { Logo } from '../logo/logo';
 export class AppFooter {
   protected readonly year = new Date().getFullYear();
   protected readonly showApiStatus = !environment.production;
+  protected readonly demo = inject(DemoService);
 }

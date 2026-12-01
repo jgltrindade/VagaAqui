@@ -16,6 +16,7 @@ public sealed class EndpointSecurityTests(VagaAquiApiFactory factory) : Integrat
     private static readonly HashSet<string> PublicEndpoints =
     [
         "GET api/health",
+        "GET api/demo",
         "POST api/auth/register",
         "POST api/auth/login",
         "POST api/auth/forgot-password",

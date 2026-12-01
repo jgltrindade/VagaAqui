@@ -21,6 +21,8 @@ if (await app.TryRunAsync(args))
     return;
 }
 
+await app.PrepareDemoAsync();
+
 app.UseReverseProxySupport();
 app.UseExceptionHandler();
 app.UseStatusCodePages();

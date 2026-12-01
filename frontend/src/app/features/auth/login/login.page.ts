@@ -9,6 +9,7 @@ import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { parseApiError } from '../../../core/http/api-error';
 import { AuthService, homeUrlFor } from '../../../core/services/auth.service';
+import { DemoAccount, DemoService } from '../../../core/services/demo.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { controlErrorMessage } from '../../../shared/forms/form-errors';
 import { safeReturnUrl } from '../../../shared/forms/safe-return-url';
@@ -42,6 +43,21 @@ import { AuthShell } from '../auth-shell/auth-shell';
         </div>
       }
 
+      @if (demo.enabled()) {
+        <section class="demo" aria-labelledby="demo-title">
+          <h2 id="demo-title"><mat-icon>science</mat-icon> Ambiente de demonstração</h2>
+          <p>Entre com uma conta de exemplo para testar. {{ demo.notice() }}</p>
+          <div class="demo__accounts">
+            @for (account of demo.info().accounts; track account.email) {
+              <button mat-stroked-button type="button" (click)="loginAs(account)" [disabled]="submitting()">
+                <mat-icon>{{ account.role === 'Company' ? 'storefront' : 'person' }}</mat-icon>
+                {{ account.label }}
+              </button>
+            }
+          </div>
+        </section>
+      }
+
       <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
         <mat-form-field appearance="outline">
           <mat-label>E-mail</mat-label>
@@ -66,9 +82,12 @@ import { AuthShell } from '../auth-shell/auth-shell';
           <mat-error>{{ error('password') }}</mat-error>
         </mat-form-field>
 
-        <div class="auth-form__row">
-          <a routerLink="/esqueci-senha">Esqueci minha senha</a>
-        </div>
+        @if (!demo.enabled()) {
+          <!-- Na demonstração não há envio de e-mail: as contas de exemplo são restauradas todo dia. -->
+          <div class="auth-form__row">
+            <a routerLink="/esqueci-senha">Esqueci minha senha</a>
+          </div>
+        }
 
         <button mat-flat-button class="auth-form__submit" type="submit" [disabled]="submitting()">
           @if (submitting()) {
@@ -89,6 +108,7 @@ export class LoginPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
+  protected readonly demo = inject(DemoService);
 
   /** Query params (ligados via withComponentInputBinding). */
   readonly returnUrl = input<string | undefined>();
@@ -115,6 +135,12 @@ export class LoginPage {
 
   protected error(field: 'email' | 'password'): string | null {
     return controlErrorMessage(this.form.controls[field]);
+  }
+
+  /** Acesso em um clique com uma conta de exemplo da demonstração. */
+  protected loginAs(account: DemoAccount): void {
+    this.form.setValue({ email: account.email, password: account.password });
+    this.submit();
   }
 
   protected submit(): void {

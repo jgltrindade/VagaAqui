@@ -8,6 +8,7 @@ using VagaAqui.Application.Geocoding;
 using VagaAqui.Application.Interfaces;
 using VagaAqui.Infrastructure.Data;
 using VagaAqui.Infrastructure.Data.Seed;
+using VagaAqui.Infrastructure.Demo;
 using VagaAqui.Infrastructure.Email;
 using VagaAqui.Infrastructure.Geocoding;
 using VagaAqui.Infrastructure.Security;
@@ -68,6 +69,16 @@ public static class DependencyInjection
 
         services.AddScoped<DevelopmentDataSeeder>();
 
+        // Demonstração pública: dados de exemplo na inicialização e restauração diária.
+        var demoSection = configuration.GetSection(DemoOptions.SectionName);
+        services.Configure<DemoOptions>(demoSection);
+        var demoEnabled = demoSection.Get<DemoOptions>()?.Enabled == true;
+        if (demoEnabled)
+        {
+            services.AddScoped<DemoDataService>();
+            services.AddHostedService<DemoResetService>();
+        }
+
         // E-mail
         var smtpSection = configuration.GetSection(SmtpOptions.SectionName);
         services.Configure<SmtpOptions>(smtpSection);
@@ -75,8 +86,10 @@ public static class DependencyInjection
         {
             services.AddScoped<IEmailSender, SmtpEmailSender>();
         }
-        else if (environment.IsProduction())
+        else if (environment.IsProduction() && !demoEnabled)
         {
+            // Na demonstração, sem SMTP, os e-mails só vão para o log do servidor (a tela não oferece
+            // "esqueci minha senha"; as contas de exemplo são restauradas todo dia).
             throw new InvalidOperationException(
                 "Configure o servidor de e-mail (Email:Smtp:Host) para executar em produção.");
         }
