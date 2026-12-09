@@ -48,32 +48,33 @@ import { DistancePipe, RelativeDatePipe, SalaryPipe } from '../../pipes/format.p
     :host { display: block; }
     .card {
       padding: 16px;
-      border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: var(--va-radius-md);
-      background: var(--mat-sys-surface-container-lowest);
+      border: 1px solid #ede3d4;
+      border-radius: var(--va-radius-lg);
+      background: #fff;
+      box-shadow: var(--va-shadow-md);
       cursor: pointer;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
     }
-    .card:hover { border-color: var(--va-brand-primary); box-shadow: var(--va-shadow-md); }
-    :host(.is-selected) .card { border-color: var(--va-brand-accent); box-shadow: 0 0 0 2px var(--va-brand-accent); }
+    .card:hover { border-color: var(--va-sand-line-strong); box-shadow: 0 1px 2px rgb(31 42 46 / 0.05), 0 12px 28px rgb(31 42 46 / 0.09); }
+    :host(.is-selected) .card { border-color: var(--va-brand-accent); background: #f3faf8; box-shadow: 0 0 0 1px var(--va-brand-accent), var(--va-shadow-md); }
     .card__top { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: start; }
     .card__icon {
       display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--va-radius-sm);
-      background: var(--va-brand-primary-soft); color: var(--va-brand-primary);
+      background: var(--va-sand-chip); color: var(--va-brand-primary);
     }
-    h3 { margin: 0; font: var(--mat-sys-title-medium); font-weight: 700; line-height: 1.25; }
-    h3 a { color: var(--mat-sys-on-surface); text-decoration: none; }
+    h3 { margin: 0; font: var(--mat-sys-title-medium); font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; }
+    h3 a { color: var(--va-brand-ink); text-decoration: none; }
     h3 a:hover, h3 a:focus-visible { color: var(--va-brand-primary); text-decoration: underline; }
     .card__company { margin: 2px 0 0; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-medium); }
     .card__distance {
       display: inline-flex; align-items: center; gap: 2px; padding: 4px 10px; border-radius: 999px;
-      background: color-mix(in srgb, var(--va-brand-accent) 12%, transparent); color: #9a3412;
+      background: var(--va-brand-primary-soft); color: var(--va-brand-primary-ink);
       font: var(--mat-sys-label-large); font-weight: 700; white-space: nowrap;
     }
     .card__location { display: flex; align-items: center; gap: 4px; margin: 12px 0 8px; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-medium); }
     .card__tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-    .card__tags li { padding: 2px 10px; border-radius: 999px; background: var(--mat-sys-surface-container-high); font: var(--mat-sys-label-medium); }
-    .card__tags .card__salary { background: #e3f4ea; color: #14532d; font-weight: 600; }
+    .card__tags li { padding: 3px 10px; border-radius: 999px; background: var(--va-sand-chip); color: var(--va-sand-chip-ink); font: var(--mat-sys-label-medium); font-weight: 600; }
+    .card__tags .card__salary { background: var(--va-salary-bg); color: var(--va-salary-ink); }
     .card__date { margin: 10px 0 0; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-small); }
   `,
 })

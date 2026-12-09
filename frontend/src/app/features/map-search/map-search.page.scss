@@ -14,21 +14,23 @@
   flex-direction: column;
   min-height: 0;
   overflow-y: auto;
-  border-right: 1px solid var(--mat-sys-outline-variant);
-  background: var(--mat-sys-surface);
+  border-right: 1px solid var(--va-sand-line);
+  background: var(--va-sand-panel);
 }
 
 .search__controls {
   display: grid;
-  gap: 12px;
-  padding: 20px 20px 12px;
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  gap: 14px;
+  padding: 22px 20px 18px;
+  border-bottom: 1px solid var(--va-sand-line);
 
   h1 {
-    margin: 0 0 15px; // folga para o rótulo flutuante do campo de endereço
-    font-size: 1.375rem;
-    font-weight: 800;
-    letter-spacing: -0.02em;
+    margin: 0 0 13px; // folga para o rótulo flutuante do campo de endereço
+    color: var(--va-brand-ink);
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
   }
 }
 
@@ -63,7 +65,7 @@ mat-form-field {
   padding: 8px 12px;
   border-radius: var(--va-radius-sm);
   background: var(--va-brand-primary-soft);
-  color: #1e293b;
+  color: var(--va-brand-ink);
   font: var(--mat-sys-body-medium);
 }
 
@@ -105,7 +107,8 @@ mat-form-field {
 
 .more-filters {
   box-shadow: none !important;
-  border: 1px solid var(--mat-sys-outline-variant);
+  border: 1px solid var(--va-sand-line-strong);
+  background: #fff;
 
   mat-panel-title {
     display: flex;
@@ -126,7 +129,7 @@ mat-form-field {
   height: 20px;
   padding: 0 6px;
   border-radius: 10px;
-  background: var(--va-brand-accent);
+  background: var(--va-brand-primary);
   color: #fff;
   font: 700 12px/20px inherit;
 }
@@ -134,6 +137,7 @@ mat-form-field {
 .results {
   flex: 1;
   padding: 16px 20px 24px;
+  background: var(--va-sand-sunken);
 }
 
 .results__header {
@@ -142,13 +146,13 @@ mat-form-field {
   color: var(--mat-sys-on-surface-variant);
 
   strong {
-    color: var(--mat-sys-on-surface);
-    font-size: 1rem;
+    color: var(--va-brand-ink);
+    font-size: 1.0625rem;
   }
 
   .results__place {
     font-weight: 600;
-    color: var(--mat-sys-on-surface);
+    color: var(--va-brand-ink);
   }
 
   small {

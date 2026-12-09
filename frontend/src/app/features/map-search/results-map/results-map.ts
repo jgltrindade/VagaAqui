@@ -234,7 +234,10 @@ export class ResultsMap implements OnDestroy {
       const count = group.jobs.length;
       marker.setIcon(pinIcon(selected ? 'selected' : 'primary', count > 1 ? String(count) : undefined));
       marker.setZIndexOffset(selected ? 500 : 0);
-      if (selected && focus && this.map) {
+      // Com o mapa oculto ou recém-exibido (lista no celular), o Leaflet ainda guarda tamanho zero e o
+      // flyTo calcula NaN, interrompendo a página. Só anima com o mapa visível e o tamanho atualizado.
+      if (selected && focus && this.map && this.isVisible()) {
+        this.map.invalidateSize({ pan: false });
         const zoom = Math.max(this.map.getZoom(), 15);
         this.map.flyTo(this.visibleCenterFor(marker.getLatLng(), zoom), zoom, { duration: 0.6 });
         marker.openPopup();

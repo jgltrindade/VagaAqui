@@ -2,8 +2,9 @@
 @use './styles/theme-colors' as theme;
 
 // ---------------------------------------------------------------------------
-// Tema Material 3 — identidade VagaAqui
-// Primária grafite (sobriedade, confiança) e terciária coral (oportunidade).
+// Tema Material 3 — identidade VagaAqui, estilo "Orla"
+// Areia (fundos e linhas), verde-mar (ação e seleção) e tinta escura (texto e marcadores).
+// O coral fica como toque pontual (contadores no mapa).
 // ---------------------------------------------------------------------------
 html {
   color-scheme: light;
@@ -15,34 +16,46 @@ html {
         tertiary: theme.$tertiary-palette,
       ),
       typography: (
-        plain-family: ('Plus Jakarta Sans', system-ui, sans-serif),
-        brand-family: ('Plus Jakarta Sans', system-ui, sans-serif),
+        plain-family: ('Outfit', system-ui, sans-serif),
+        brand-family: ('Outfit', system-ui, sans-serif),
       ),
       density: 0,
     )
   );
 
-  // O tom 40 gerado (#515f74) fica claro demais para "grafite": botões e links usam a cor-base.
+  // Botões e links usam o verde-mar da marca, não o tom 40 gerado (#006a63).
   @include mat.theme-overrides(
     (
-      primary: #334155,
+      primary: #0f766e,
+      outline-variant: #e7dccb,
     )
   );
 
   // Tokens próprios da aplicação.
-  --va-brand-primary: #334155;
-  --va-brand-primary-soft: #eef2f7;
-  --va-brand-ink: #1e293b; // texto sobre fundos suaves da marca
-  --va-brand-dark: #0f172a; // rodapé, degradês e avisos
-  --va-brand-accent: #e8573a;
+  --va-brand-primary: #0f766e;
+  --va-brand-primary-soft: #e1f1ee;
+  --va-brand-primary-ink: #0b5e57; // texto verde-mar sobre fundos suaves
+  --va-brand-ink: #1f2a2e; // texto, logotipo e marcadores do mapa
+  --va-brand-dark: #1f2a2e; // rodapé, degradês e avisos
+  --va-brand-accent: #0f766e; // seleção (cartão, marcador, destaque)
+  --va-brand-warm: #e86a3a; // toque coral pontual (contador no marcador)
   --va-footer-bg: var(--va-brand-dark);
+  // Areia: fundos, linhas e etiquetas neutras.
+  --va-sand-panel: #fbf8f3;
+  --va-sand-sunken: #f6f1e8;
+  --va-sand-line: #e7dccb;
+  --va-sand-line-strong: #d8c9b2;
+  --va-sand-chip: #f1e9dc;
+  --va-sand-chip-ink: #5a4730;
+  --va-salary-bg: #e2f0e4;
+  --va-salary-ink: #285c33;
   --va-success: #1b7f4b;
   --va-warning: #a15c00;
-  --va-radius-sm: 8px;
-  --va-radius-md: 12px;
-  --va-radius-lg: 20px;
-  --va-shadow-sm: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.1);
-  --va-shadow-md: 0 4px 12px rgb(16 24 40 / 0.08), 0 2px 4px rgb(16 24 40 / 0.06);
+  --va-radius-sm: 12px;
+  --va-radius-md: 16px;
+  --va-radius-lg: 22px;
+  --va-shadow-sm: 0 1px 2px rgb(31 42 46 / 0.04), 0 1px 3px rgb(31 42 46 / 0.08);
+  --va-shadow-md: 0 1px 2px rgb(31 42 46 / 0.04), 0 8px 20px rgb(31 42 46 / 0.07);
   --va-header-height: 64px;
   --va-container-max: 1200px;
   // Telas cheias (mapa): header em cápsula flutuante. O espaço ocupado é recuo + altura + recuo,
@@ -57,13 +70,27 @@ html {
     --va-capsule-space: 72px;
   }
 
-  // Botões e campos com cantos consistentes com a identidade.
+  // Botões em pílula e campos arredondados, como na orla: formas macias.
   @include mat.button-overrides(
     (
-      filled-container-shape: var(--va-radius-sm),
-      outlined-container-shape: var(--va-radius-sm),
-      protected-container-shape: var(--va-radius-sm),
-      text-container-shape: var(--va-radius-sm),
+      filled-container-shape: 999px,
+      outlined-container-shape: 999px,
+      protected-container-shape: 999px,
+      text-container-shape: 999px,
+      outlined-outline-color: var(--va-sand-line-strong),
+    )
+  );
+
+  @include mat.form-field-overrides(
+    (
+      outlined-container-shape: var(--va-radius-md),
+      outlined-outline-color: var(--va-sand-line-strong),
+    )
+  );
+
+  @include mat.expansion-overrides(
+    (
+      container-shape: var(--va-radius-md),
     )
   );
 }
@@ -144,11 +171,11 @@ a {
   svg {
     width: 32px;
     height: 40px;
-    filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35));
+    filter: drop-shadow(0 2px 3px rgb(31 42 46 / 0.3));
   }
 
   path {
-    fill: var(--va-brand-primary);
+    fill: var(--va-brand-ink);
   }
 
   &--accent path,
@@ -170,14 +197,44 @@ a {
   height: 18px;
   padding: 0 4px;
   border-radius: 9px;
-  background: var(--va-brand-dark);
+  background: var(--va-brand-warm);
+  box-shadow: 0 0 0 2px #fff;
   color: #fff;
-  font: 700 11px/18px 'Plus Jakarta Sans', sans-serif;
+  font: 700 11px/18px 'Outfit', sans-serif;
   text-align: center;
 }
 
 .leaflet-container {
   font-family: inherit;
+  background: #cfe6e8; // mar enquanto os blocos carregam
+}
+
+// Blocos do OpenStreetMap levemente aquecidos, para combinar com a areia da interface.
+.leaflet-tile-pane {
+  filter: sepia(0.18) saturate(0.9) brightness(1.02);
+}
+
+// Zoom no mesmo estilo dos cartões: branco, borda de areia e cantos macios.
+.leaflet-bar {
+  overflow: hidden;
+  border: 1px solid var(--va-sand-line) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 8px 30px rgb(31 42 46 / 0.1) !important;
+
+  a,
+  a:first-child,
+  a:last-child {
+    width: 44px;
+    height: 44px;
+    border-radius: 0;
+    border-bottom-color: var(--va-sand-line);
+    color: var(--va-brand-ink);
+    font: 400 22px/44px system-ui, sans-serif;
+  }
+
+  a:hover {
+    background: var(--va-sand-panel);
+  }
 }
 
 // Controles do mapa abaixo da cápsula do header, quando ela flutua sobre o mapa.
@@ -212,24 +269,19 @@ a {
   to { transform: scale(1.6); opacity: 0; }
 }
 
-// Cartão do local no mapa: popup do Leaflet sem a moldura padrão, com o mesmo vidro da cápsula do header.
+// Cartão do local no mapa: popup do Leaflet sem a moldura padrão, branco com borda de areia.
 .va-place-popup {
-  --va-place-bg: rgb(255 255 255 / 0.7);
-
   .leaflet-popup-content-wrapper,
   .leaflet-popup-tip {
-    background: var(--va-place-bg);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-    backdrop-filter: blur(20px) saturate(180%);
+    background: #fff;
   }
 
   .leaflet-popup-content-wrapper {
     padding: 0;
     overflow: hidden;
-    border: 1px solid rgb(255 255 255 / 0.75);
-    border-radius: 16px;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 1px rgb(15 23 42 / 0.06),
-      0 10px 30px rgb(15 23 42 / 0.14), 0 1px 3px rgb(15 23 42 / 0.08);
+    border: 1px solid var(--va-sand-line);
+    border-radius: var(--va-radius-lg);
+    box-shadow: 0 18px 50px rgb(31 42 46 / 0.18);
   }
 
   .leaflet-popup-content {
@@ -237,16 +289,7 @@ a {
   }
 
   .leaflet-popup-tip {
-    box-shadow: none;
-  }
-
-  .va-place__icon {
-    background: rgb(255 255 255 / 0.65);
-  }
-
-  // Sem suporte a desfoque: fundo quase opaco para manter a leitura.
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    --va-place-bg: rgb(255 255 255 / 0.97);
+    box-shadow: 1px 1px 0 var(--va-sand-line);
   }
 
   a.leaflet-popup-close-button {
@@ -255,32 +298,32 @@ a {
     width: 28px;
     height: 28px;
     border-radius: 50%;
-    color: #64748b;
+    color: #5d676a;
     font: 22px/28px system-ui, sans-serif;
 
     &:hover {
-      background: rgb(15 23 42 / 0.06);
-      color: #1e293b;
+      background: var(--va-sand-chip);
+      color: var(--va-brand-ink);
     }
   }
 }
 
 .va-place {
-  color: #1e293b;
-  font: 14px/1.4 'Plus Jakarta Sans', system-ui, sans-serif;
+  color: var(--va-brand-ink);
+  font: 14px/1.4 'Outfit', system-ui, sans-serif;
 
   p {
     margin: 0;
   }
 
   &__head {
-    padding: 14px 44px 12px 16px;
-    border-bottom: 1px solid rgb(15 23 42 / 0.08);
+    padding: 16px 44px 12px 18px;
+    border-bottom: 1px solid var(--va-sand-chip);
   }
 
   &__company {
-    font-size: 15px;
-    font-weight: 800;
+    font-size: 15.5px;
+    font-weight: 700;
     letter-spacing: -0.01em;
   }
 
@@ -298,11 +341,11 @@ a {
 
   &__where {
     margin-top: 2px !important;
-    color: #64748b;
-    font-size: 12.5px;
+    color: #5d676a;
+    font-size: 13px;
 
     strong {
-      color: #9a3412;
+      color: var(--va-brand-primary-ink);
     }
   }
 
@@ -328,7 +371,7 @@ a {
 
     &:hover,
     &:focus-visible {
-      background: rgb(15 23 42 / 0.05);
+      background: var(--va-sand-panel);
     }
   }
 
@@ -338,8 +381,8 @@ a {
     place-items: center;
     width: 34px;
     height: 34px;
-    border-radius: 9px;
-    background: var(--va-brand-primary-soft);
+    border-radius: var(--va-radius-sm);
+    background: var(--va-sand-chip);
     color: var(--va-brand-primary);
     font-size: 20px;
   }
@@ -352,8 +395,8 @@ a {
   }
 
   &__title {
-    font-size: 13.5px;
-    font-weight: 700;
+    font-size: 14.5px;
+    font-weight: 600;
     line-height: 1.25;
   }
 
@@ -365,22 +408,38 @@ a {
     span {
       padding: 1px 8px;
       border-radius: 999px;
-      background: #e8edf4;
-      color: #334155;
+      background: var(--va-sand-chip);
+      color: var(--va-sand-chip-ink);
       font-size: 11.5px;
       font-weight: 600;
     }
 
     .va-place__salary {
-      background: #e3f4ea;
-      color: #14532d;
+      background: var(--va-salary-bg);
+      color: var(--va-salary-ink);
     }
   }
 
   &__chevron {
     flex: none;
-    color: #94a3b8;
+    color: #8a948f;
     font-size: 20px;
+  }
+}
+
+// Campo de busca (endereço): fundo branco, ícone verde-mar e botão de envio preenchido.
+.va-search-field {
+  --mat-form-field-outlined-container-color: #fff;
+
+  mat-icon[matPrefix] {
+    color: var(--va-brand-primary);
+  }
+
+  button[matSuffix] {
+    --mat-icon-button-icon-color: #fff;
+    margin-right: 6px;
+    border-radius: 14px;
+    background: var(--va-brand-primary);
   }
 }
 

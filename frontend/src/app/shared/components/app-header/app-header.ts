@@ -89,8 +89,8 @@ import { Logo } from '../logo/logo';
       display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: var(--va-radius-sm);
       color: var(--mat-sys-on-surface-variant); text-decoration: none; font: var(--mat-sys-label-large);
     }
-    .header__nav a:hover { background: var(--mat-sys-surface-container); }
-    .header__nav a.is-active { color: var(--va-brand-primary); background: var(--va-brand-primary-soft); }
+    .header__nav a:hover { background: var(--va-sand-panel); }
+    .header__nav a.is-active { color: var(--va-brand-ink); background: var(--va-sand-chip); font-weight: 600; }
 
     /*
      * Cápsula de vidro flutuante (telas cheias, como o mapa). No computador fica sobre o mapa,
@@ -104,13 +104,12 @@ import { Logo } from '../logo/logo';
       z-index: 1100;
     }
     :host(.is-capsule) .header {
-      border: 1px solid rgb(255 255 255 / 0.75);
-      border-radius: var(--va-radius-lg); /* mesmo raio do painel da vaga e dos cartões sobre o mapa */
-      background: rgb(255 255 255 / 0.66);
-      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 1px rgb(15 23 42 / 0.06),
-        0 10px 30px rgb(15 23 42 / 0.14), 0 1px 3px rgb(15 23 42 / 0.08);
-      -webkit-backdrop-filter: blur(20px) saturate(180%);
-      backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid var(--va-sand-line);
+      border-radius: 999px; /* pílula, como os botões */
+      background: rgb(255 253 249 / 0.86);
+      box-shadow: 0 8px 30px rgb(31 42 46 / 0.1);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
+      backdrop-filter: blur(14px) saturate(140%);
     }
     :host(.is-capsule) .header__inner {
       height: calc(var(--va-capsule-height) - 2px); /* a borda de 1px completa a altura */
@@ -119,10 +118,10 @@ import { Logo } from '../logo/logo';
     }
     :host(.is-capsule) .header__nav a,
     :host(.is-capsule) .header__actions a,
-    :host(.is-capsule) .header__user { border-radius: var(--va-radius-md); }
-    :host(.is-capsule) .header__nav a:hover { background: rgb(15 23 42 / 0.06); }
+    :host(.is-capsule) .header__user { border-radius: 999px; }
+    :host(.is-capsule) .header__nav a:hover { background: var(--va-sand-panel); }
     @supports not (backdrop-filter: blur(1px)) {
-      :host(.is-capsule) .header { background: rgb(255 255 255 / 0.97); }
+      :host(.is-capsule) .header { background: rgb(255 253 249 / 0.97); }
     }
     @media (max-width: 860px) {
       :host(.is-capsule) { left: var(--va-capsule-inset); }

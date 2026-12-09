@@ -4,7 +4,7 @@
       <h1>Vagas perto de você</h1>
 
       <form class="address" (submit)="$event.preventDefault(); searchAddress()" role="search">
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="va-search-field">
           <mat-icon matPrefix>location_on</mat-icon>
           <mat-label>Endereço, bairro ou cidade</mat-label>
           <input matInput [formControl]="addressControl" autocomplete="street-address" maxlength="200" />

@@ -332,7 +332,7 @@ Para publicar de outra forma:
 |---|---|---|
 | OpenStreetMap (tiles) | Mapa no frontend via Leaflet | Atribuição obrigatória; uso intenso exige provedor próprio de tiles |
 | Nominatim | Geocodificação de endereços, sempre pelo backend | Política de uso: no máximo 1 req/s, cache obrigatório, sem autocomplete, User-Agent identificado |
-| Google Fonts | Fontes Plus Jakarta Sans e Material Symbols | Carregadas no `index.html` |
+| Google Fonts | Fontes Outfit e Material Symbols | Carregadas no `index.html` |
 
 ## Licença
 
