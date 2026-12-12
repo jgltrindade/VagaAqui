@@ -1,5 +1,7 @@
 # VagaAqui
 
+![VagaAqui: vagas de emprego presenciais com busca por mapa](docs/images/capa.png)
+
 [![CI](https://github.com/jgltrindade/VagaAqui/actions/workflows/ci.yml/badge.svg)](https://github.com/jgltrindade/VagaAqui/actions/workflows/ci.yml)
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-0f766e.svg)](LICENSE)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
