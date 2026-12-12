@@ -1,0 +1,80 @@
+# Publicação do VagaAqui num único servidor: MySQL + API + Caddy (site Angular e HTTPS automático).
+# Guia completo: deploy/README.md. No servidor:
+#   cp .env.example .env    # e preencha
+#   docker compose up -d --build
+name: vagaaqui
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Defina MYSQL_ROOT_PASSWORD no .env}
+      MYSQL_DATABASE: vagaaqui
+      MYSQL_USER: vagaaqui
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Defina MYSQL_PASSWORD no .env}
+    # Memória contida para VMs pequenas; o banco da demonstração cabe com folga.
+    command: ["--innodb-buffer-pool-size=256M", "--max-connections=60"]
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [internal]
+
+  api:
+    build: ../backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: "server=mysql;port=3306;database=vagaaqui;user=vagaaqui;password=${MYSQL_PASSWORD}"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Defina JWT_SIGNING_KEY no .env}
+      App__FrontendBaseUrl: https://${DOMAIN}
+      Geocoding__Nominatim__Contact: ${NOMINATIM_CONTACT:?Defina NOMINATIM_CONTACT no .env}
+      # O Caddy fica na rede interna (faixa fixa abaixo): só ele pode informar o IP real do visitante.
+      ReverseProxy__Enabled: "true"
+      ReverseProxy__KnownNetworks__0: 172.30.0.0/24
+      Demo__Enabled: ${DEMO_ENABLED:-true}
+      Demo__ResetHour: ${DEMO_RESET_HOUR:-4}
+      Email__Smtp__Host: ${SMTP_HOST:-}
+      Email__Smtp__Port: ${SMTP_PORT:-587}
+      Email__Smtp__UserName: ${SMTP_USERNAME:-}
+      Email__Smtp__Password: ${SMTP_PASSWORD:-}
+      Email__Smtp__FromAddress: ${SMTP_FROM:-nao-responda@vagaaqui.local}
+    volumes:
+      - storage:/app/storage
+    networks: [internal]
+
+  web:
+    build: ../frontend
+    restart: unless-stopped
+    depends_on: [api]
+    environment:
+      DOMAIN: ${DOMAIN:?Defina DOMAIN no .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [internal]
+
+networks:
+  internal:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+volumes:
+  mysql-data:
+  storage:
+  caddy-data:
+  caddy-config:

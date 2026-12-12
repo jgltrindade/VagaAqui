@@ -11,8 +11,14 @@ public sealed class ReverseProxyOptions
     /// <summary>Habilita a leitura de X-Forwarded-For/X-Forwarded-Proto.</summary>
     public bool Enabled { get; set; }
 
-    /// <summary>IPs dos proxies confiáveis. Obrigatório quando habilitado: cabeçalhos de outras origens são ignorados.</summary>
+    /// <summary>IPs dos proxies confiáveis. Cabeçalhos de outras origens são ignorados.</summary>
     public string[] KnownProxies { get; set; } = [];
+
+    /// <summary>
+    /// Redes confiáveis em notação CIDR (ex.: <c>172.30.0.0/24</c>), para proxies com IP variável, como um
+    /// container numa rede Docker de faixa fixa. É obrigatório informar ao menos um proxy ou uma rede.
+    /// </summary>
+    public string[] KnownNetworks { get; set; } = [];
 }
 
 public static class ReverseProxyExtensions
@@ -29,10 +35,10 @@ public static class ReverseProxyExtensions
             return services;
         }
 
-        if (proxy.KnownProxies.Length == 0)
+        if (proxy.KnownProxies.Length == 0 && proxy.KnownNetworks.Length == 0)
         {
             throw new InvalidOperationException(
-                "ReverseProxy:Enabled requer ReverseProxy:KnownProxies com os IPs dos proxies confiáveis.");
+                "ReverseProxy:Enabled requer ReverseProxy:KnownProxies (IPs) ou ReverseProxy:KnownNetworks (CIDR) dos proxies confiáveis.");
         }
 
         services.Configure<ForwardedHeadersOptions>(options =>
@@ -43,6 +49,12 @@ public static class ReverseProxyExtensions
             foreach (var ip in proxy.KnownProxies)
             {
                 options.KnownProxies.Add(IPAddress.Parse(ip));
+            }
+
+            options.KnownIPNetworks.Clear();
+            foreach (var network in proxy.KnownNetworks)
+            {
+                options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
             }
         });
         return services;

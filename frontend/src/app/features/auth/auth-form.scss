@@ -72,3 +72,37 @@ mat-form-field {
     color: #14532d;
   }
 }
+
+// Demonstração pública: contas de exemplo para entrar em um clique.
+.demo {
+  margin-bottom: 20px;
+  padding: 14px 16px 16px;
+  border: 1px dashed color-mix(in srgb, var(--va-brand-accent) 55%, transparent);
+  border-radius: var(--va-radius-md);
+  background: color-mix(in srgb, var(--va-brand-accent) 6%, transparent);
+
+  h2 {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin: 0 0 4px;
+    font: var(--mat-sys-title-small);
+    font-weight: 700;
+
+    mat-icon {
+      color: var(--va-brand-accent);
+    }
+  }
+
+  p {
+    margin: 0 0 12px;
+    color: var(--mat-sys-on-surface-variant);
+    font: var(--mat-sys-body-medium);
+  }
+
+  &__accounts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 8px;
+  }
+}

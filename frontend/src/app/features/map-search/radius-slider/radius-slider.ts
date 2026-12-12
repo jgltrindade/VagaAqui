@@ -25,7 +25,11 @@ import { SEARCH_RADII } from '../../../core/models/search.model';
   styles: `
     :host { display: grid; }
     /* O trilho inativo padrão quase some sobre o fundo do painel. */
-    mat-slider { --mat-slider-inactive-track-color: var(--mat-sys-outline-variant); }
+    mat-slider {
+      --mat-slider-inactive-track-color: var(--va-sand-line);
+      --mat-slider-with-tick-marks-inactive-container-color: var(--va-sand-line-strong);
+      --mat-slider-with-tick-marks-active-container-color: #fff;
+    }
     .head {
       display: flex;
       justify-content: space-between;
@@ -33,7 +37,7 @@ import { SEARCH_RADII } from '../../../core/models/search.model';
       font: var(--mat-sys-label-large);
       color: var(--mat-sys-on-surface-variant);
     }
-    .head strong { color: var(--va-brand-primary); font-size: 1rem; }
+    .head strong { color: var(--va-brand-ink); font-size: 1.125rem; font-weight: 700; }
     .scale {
       display: flex;
       justify-content: space-between;
