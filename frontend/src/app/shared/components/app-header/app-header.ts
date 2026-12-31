@@ -25,6 +25,15 @@ import { Logo } from '../logo/logo';
           <va-logo />
         </a>
 
+        @if (demo.enabled()) {
+          <!-- Sempre visível, com texto em qualquer largura: toda captura de tela mostra que é a demonstração. -->
+          <button type="button" class="header__demo" aria-haspopup="dialog" aria-label="Demonstração: ver limitações" (click)="showDemoInfo()">
+            <span class="header__demo-dot" aria-hidden="true"></span>
+            <span class="header__demo-long">Demonstração</span>
+            <span class="header__demo-short">Demo</span>
+          </button>
+        }
+
         <nav class="header__nav" aria-label="Principal">
           <!-- aria-label: em telas estreitas só o ícone aparece, mas o leitor de tela lê o nome completo. -->
           <a routerLink="/mapa" routerLinkActive="is-active" aria-label="Mapa de vagas">
@@ -34,15 +43,6 @@ import { Logo } from '../logo/logo';
             <mat-icon aria-hidden="true">search</mat-icon><span>Buscar vagas</span>
           </a>
         </nav>
-
-        @if (demo.enabled()) {
-          <!-- Sempre visível, com texto em qualquer largura: toda captura de tela mostra que é a demonstração. -->
-          <button type="button" class="header__demo" aria-haspopup="dialog" aria-label="Demonstração: ver limitações" (click)="showDemoInfo()">
-            <mat-icon aria-hidden="true">info</mat-icon>
-            <span class="header__demo-long">Demonstração</span>
-            <span class="header__demo-short">Demo</span>
-          </button>
-        }
 
         <nav class="header__actions" aria-label="Conta">
           @if (user(); as u) {
@@ -142,13 +142,19 @@ import { Logo } from '../logo/logo';
       .header__nav { margin-left: 4px; }
       .header__nav span { display: none; }
     }
+    /* Etiqueta ao lado do logo: discreta, mas legível em qualquer captura de tela. */
     .header__demo {
-      display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 7px 14px 7px 10px;
-      border: 0; border-radius: 999px; background: var(--va-brand-warm); color: var(--va-brand-ink); cursor: pointer;
-      font: var(--mat-sys-label-large); font-weight: 700;
+      display: inline-flex; align-items: center; gap: 7px; flex: none; height: 28px; margin-left: -4px; padding: 0 12px 0 10px;
+      border: 1px solid color-mix(in srgb, var(--va-brand-warm) 38%, transparent); border-radius: 999px;
+      background: color-mix(in srgb, var(--va-brand-warm) 10%, white); color: #8a3a17; cursor: pointer;
+      font: var(--mat-sys-label-medium); font-weight: 600; letter-spacing: 0.01em;
+      transition: background-color 150ms, border-color 150ms;
     }
-    .header__demo:hover { background: color-mix(in srgb, var(--va-brand-warm) 85%, white); }
-    .header__demo mat-icon { width: 20px; height: 20px; font-size: 20px; }
+    .header__demo:hover {
+      border-color: color-mix(in srgb, var(--va-brand-warm) 65%, transparent);
+      background: color-mix(in srgb, var(--va-brand-warm) 18%, white);
+    }
+    .header__demo-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--va-brand-warm); }
     .header__demo-short { display: none; }
     /* Com o selo, os textos da navegação cedem o espaço antes (senão quebrariam em duas linhas). */
     @container (max-width: 960px) {
@@ -193,8 +199,7 @@ import { Logo } from '../logo/logo';
       .header__user mat-icon { display: none; }
       .header__avatar { margin-right: 0; }
       .header__signup { display: none; }
-      .header__demo { padding: 6px 10px; }
-      .header__demo mat-icon { display: none; }
+      .header__demo { gap: 5px; height: 26px; margin-left: 2px; padding: 0 9px 0 7px; }
       .header__login { --mat-button-text-label-text-color: var(--va-brand-primary); font-weight: 700; }
     }
   `,
