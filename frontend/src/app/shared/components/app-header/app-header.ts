@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, computed, inject, input } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService, homeUrlFor } from '../../../core/services/auth.service';
+import { DemoService } from '../../../core/services/demo.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { Logo } from '../logo/logo';
 
@@ -19,7 +20,7 @@ import { Logo } from '../logo/logo';
   host: { '[class.is-capsule]': 'capsule()' },
   template: `
     <header class="header">
-      <div class="header__inner va-container">
+      <div class="header__inner va-container" [class.has-demo]="demo.enabled()">
         <a routerLink="/" class="header__brand" aria-label="VagaAqui — página inicial">
           <va-logo />
         </a>
@@ -33,6 +34,15 @@ import { Logo } from '../logo/logo';
             <mat-icon aria-hidden="true">search</mat-icon><span>Buscar vagas</span>
           </a>
         </nav>
+
+        @if (demo.enabled()) {
+          <!-- Sempre visível, com texto em qualquer largura: toda captura de tela mostra que é a demonstração. -->
+          <button type="button" class="header__demo" aria-haspopup="dialog" aria-label="Demonstração: ver limitações" (click)="showDemoInfo()">
+            <mat-icon aria-hidden="true">info</mat-icon>
+            <span class="header__demo-long">Demonstração</span>
+            <span class="header__demo-short">Demo</span>
+          </button>
+        }
 
         <nav class="header__actions" aria-label="Conta">
           @if (user(); as u) {
@@ -132,6 +142,22 @@ import { Logo } from '../logo/logo';
       .header__nav { margin-left: 4px; }
       .header__nav span { display: none; }
     }
+    .header__demo {
+      display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 7px 14px 7px 10px;
+      border: 0; border-radius: 999px; background: var(--va-brand-warm); color: var(--va-brand-ink); cursor: pointer;
+      font: var(--mat-sys-label-large); font-weight: 700;
+    }
+    .header__demo:hover { background: color-mix(in srgb, var(--va-brand-warm) 85%, white); }
+    .header__demo mat-icon { width: 20px; height: 20px; font-size: 20px; }
+    .header__demo-short { display: none; }
+    /* Com o selo, os textos da navegação cedem o espaço antes (senão quebrariam em duas linhas). */
+    @container (max-width: 960px) {
+      .has-demo .header__nav span { display: none; }
+    }
+    @container (max-width: 760px) {
+      .header__demo-long { display: none; }
+      .header__demo-short { display: inline; }
+    }
     .header__actions { display: flex; align-items: center; gap: 8px; }
     .header__user { padding-inline: 8px; }
     .header__avatar {
@@ -167,6 +193,8 @@ import { Logo } from '../logo/logo';
       .header__user mat-icon { display: none; }
       .header__avatar { margin-right: 0; }
       .header__signup { display: none; }
+      .header__demo { padding: 6px 10px; }
+      .header__demo mat-icon { display: none; }
       .header__login { --mat-button-text-label-text-color: var(--va-brand-primary); font-weight: 700; }
     }
   `,
@@ -179,12 +207,21 @@ export class AppHeader {
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
 
+  private readonly injector = inject(Injector);
+  protected readonly demo = inject(DemoService);
+
   protected readonly user = this.auth.user;
   protected readonly initial = computed(() => this.user()?.displayName.charAt(0).toUpperCase() ?? '');
   protected readonly dashboardUrl = computed(() => {
     const role = this.auth.role();
     return role ? homeUrlFor(role) : '/';
   });
+
+  /** Carregado só no clique: fora da demonstração, o diálogo nunca é baixado. */
+  protected async showDemoInfo(): Promise<void> {
+    const { openDemoDialog } = await import('../demo-dialog/demo-dialog');
+    openDemoDialog(this.injector);
+  }
 
   protected logout(): void {
     this.auth.logout();

@@ -67,3 +67,48 @@ test('link direto para uma vaga funciona e os dados podem ser restaurados', asyn
   await expect(page).toHaveURL(/\/VagaAqui\/$/);
   await expect(page.locator('va-job-card').first()).toBeVisible();
 });
+
+test('o selo de demonstração aparece em todas as telas e explica as limitações', async ({ page }, testInfo) => {
+  if (testInfo.project.name === 'celular') {
+    await page.setViewportSize({ width: 360, height: 740 }); // celular estreito: o caso mais apertado
+  }
+  const badge = page.getByRole('button', { name: 'Demonstração: ver limitações' });
+  const check = async (path: string) => {
+    await page.goto(path);
+    await expect(badge, path).toBeInViewport({ ratio: 1 });
+    // No topo de verdade: nada pode cobrir o selo nem empurrar a página para o lado.
+    await badge.click({ trial: true });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);
+  };
+
+  if (testInfo.project.name === 'computador') {
+    // Larguras intermediárias: os textos do cabeçalho não podem quebrar em duas linhas.
+    for (const width of [768, 1024, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 720 });
+      for (const path of ['', 'mapa']) {
+        await check(path);
+        const heights = await page
+          .locator('.header__nav a, .header__actions a, .header__demo')
+          .evaluateAll((items) => items.map((item) => item.getBoundingClientRect().height));
+        expect(Math.max(...heights), `${path} em ${width}px`).toBeLessThanOrEqual(44);
+      }
+    }
+  }
+
+  for (const path of ['', 'vagas', 'vagas/1', 'entrar', 'cadastro', 'mapa?lat=-27.5893&lng=-48.5197&raio=5&vaga=4']) {
+    await check(path);
+  }
+  await enterAs(page, 'Empresa de exemplo');
+  for (const path of ['empresa', 'empresa/vagas/nova', 'mapa']) {
+    await check(path);
+  }
+  await page.goto('');
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await expect(badge).toBeInViewport({ ratio: 1 });
+
+  await badge.click();
+  const dialog = page.getByRole('dialog', { name: 'Esta é uma demonstração' });
+  await expect(dialog).toContainText('Sem servidor.');
+  await dialog.getByRole('button', { name: 'Entendi' }).click();
+  await expect(dialog).toBeHidden();
+});
