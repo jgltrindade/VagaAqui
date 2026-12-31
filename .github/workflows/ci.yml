@@ -57,7 +57,22 @@ jobs:
 
       - name: Testes (unitários e de integração)
         # --fail-skips: sem o banco, os testes de integração seriam ignorados; na CI isso deve falhar.
-        run: dotnet test --solution VagaAqui.slnx --no-build -c Release -- --fail-skips on
+        run: dotnet test --solution VagaAqui.slnx --no-build -c Release -- --fail-skips on --coverage --coverage-output-format cobertura --coverage-settings ${{ github.workspace }}/backend/coverage.settings.xml
+
+      - name: Resumo da cobertura
+        run: |
+          {
+            echo "### Cobertura do backend"
+            echo
+            echo "| Testes | Linhas |"
+            echo "|---|---|"
+            find . -name '*.cobertura.xml' -path '*TestResults*' | sort | while read -r file; do
+              rate=$(grep -oE '<coverage [^>]*' "$file" | grep -oE 'line-rate="[0-9.]+"' | grep -oE '[0-9.]+')
+              # Só os testes de integração carregam o projeto da API.
+              grep -q 'name="VagaAqui.API"' "$file" && suite="Integração" || suite="Unidade"
+              echo "| $suite | $(awk -v r="$rate" 'BEGIN { printf "%.1f", r * 100 }')% |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Pacotes com vulnerabilidades conhecidas
         run: |
@@ -84,8 +99,16 @@ jobs:
       - name: Instalar dependências
         run: npm ci
 
-      - name: Testes
-        run: npx ng test --watch=false
+      - name: ESLint
+        run: npm run lint
+
+      - name: Testes com cobertura
+        run: npm run test:coverage
+
+      - name: Resumo da cobertura
+        run: |
+          jq -r '.total | "### Cobertura do frontend\n\n| Linhas | Funções | Ramos |\n|---|---|---|\n| \(.lines.pct)% | \(.functions.pct)% | \(.branches.pct)% |"' \
+            coverage/vagaaqui/coverage-summary.json >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build de produção
         run: npx ng build

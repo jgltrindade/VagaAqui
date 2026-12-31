@@ -91,7 +91,7 @@ export const SEARCH_PAGE_SIZE = 12;
               <p class="count"><strong>{{ r.totalCount }}</strong> {{ r.totalCount === 1 ? 'vaga encontrada' : 'vagas encontradas' }}</p>
               <ul class="list">
                 @for (job of r.items; track job.id) {
-                  <li><va-job-card [job]="job" (select)="open($event)" /></li>
+                  <li><va-job-card [job]="job" (jobSelect)="open($event)" /></li>
                 }
               </ul>
               @if (r.totalCount > pageSize) {

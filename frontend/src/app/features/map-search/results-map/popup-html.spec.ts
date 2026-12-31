@@ -29,6 +29,14 @@ describe('popupHtml (cartão do local)', () => {
     expect(links[1].textContent).toContain('Temporário');
   });
 
+  it('builds the job links with the base path of the site', () => {
+    const group = { establishmentId: 10, latitude: 0, longitude: 0, jobs: [summary(7, 10)] };
+    const host = document.createElement('div');
+    host.innerHTML = popupHtml(group, (id) => `/VagaAqui/vagas/${id}`);
+
+    expect(host.querySelector('a.va-place__job')!.getAttribute('href')).toBe('/VagaAqui/vagas/7');
+  });
+
   it('omits the count for a single job and escapes text from the API', () => {
     const job = { ...summary(1, 10), title: '<img src=x onerror=alert(1)>', companyName: 'A & B' };
     const card = render({ establishmentId: 10, latitude: 0, longitude: 0, jobs: [job] });

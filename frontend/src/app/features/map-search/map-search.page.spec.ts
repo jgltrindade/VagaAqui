@@ -34,7 +34,7 @@ class ResultsMapStub {
 @Component({ selector: 'va-job-panel', template: '' })
 class JobPanelStub {
   readonly jobId = input.required<number>();
-  readonly close = output<void>();
+  readonly closed = output<void>();
 }
 
 describe('MapSearchPage', () => {
@@ -141,7 +141,7 @@ describe('MapSearchPage', () => {
     await fixture.whenStable();
     expect(panel()?.jobId()).toBe(3);
 
-    panel()!.close.emit();
+    panel()!.closed.emit();
     await fixture.whenStable();
     expect(panel()).toBeUndefined();
     expect(map().leftInset()).toBe(0);

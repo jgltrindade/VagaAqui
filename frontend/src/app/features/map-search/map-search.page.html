@@ -104,8 +104,8 @@
                 [job]="job"
                 [selected]="store.highlightedJobIds().has(job.id)"
                 linkMode="panel"
-                (select)="selectFromList($event)"
-                (open)="openJob($event)"
+                (jobSelect)="selectFromList($event)"
+                (jobOpen)="openJob($event)"
                 tabindex="0"
               />
             </li>
@@ -137,7 +137,7 @@
       (jobOpen)="openJob($event)"
     />
     @if (openedJobId(); as jobId) {
-      <va-job-panel class="job-panel" [jobId]="jobId" (close)="closePanel()" />
+      <va-job-panel class="job-panel" [jobId]="jobId" (closed)="closePanel()" />
     }
     @if (store.loading()) {
       <div class="map-loading" role="status"><mat-progress-spinner mode="indeterminate" diameter="28" /></div>

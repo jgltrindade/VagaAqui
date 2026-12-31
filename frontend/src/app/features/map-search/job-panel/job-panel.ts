@@ -21,14 +21,14 @@ import { JobViewState, loadJob } from '../../jobs/job-details/job-details.page';
     role: 'dialog',
     'aria-modal': 'false',
     '[attr.aria-labelledby]': '"job-panel-title"',
-    '(keydown.escape)': 'close.emit()',
+    '(keydown.escape)': 'closed.emit()',
   },
   template: `
     <div class="panel-bar">
       <a mat-button [routerLink]="['/vagas', jobId()]" class="panel-bar__open">
         <mat-icon>open_in_full</mat-icon> Abrir página da vaga
       </a>
-      <button mat-icon-button type="button" class="panel-bar__close" (click)="close.emit()" aria-label="Fechar detalhes da vaga" matTooltip="Fechar (Esc)">
+      <button mat-icon-button type="button" class="panel-bar__close" (click)="closed.emit()" aria-label="Fechar detalhes da vaga" matTooltip="Fechar (Esc)">
         <mat-icon>close</mat-icon>
       </button>
     </div>
@@ -118,7 +118,7 @@ export class JobPanel {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly jobId = input.required<number>();
-  readonly close = output<void>();
+  readonly closed = output<void>();
 
   protected readonly state = toSignal(loadJob(this.jobs, toObservable(this.jobId)), {
     initialValue: { status: 'loading' } as JobViewState,

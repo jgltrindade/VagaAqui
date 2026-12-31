@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using VagaAqui.Application.Auth;
 using VagaAqui.Application.Files;
 using VagaAqui.Application.Geocoding;
 using VagaAqui.Application.Interfaces;
@@ -49,6 +50,11 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
         services.AddSingleton<ITokenService, JwtTokenService>();
+
+        // Redefinição de senha em segundo plano: a resposta não espera o banco nem o SMTP.
+        services.AddSingleton<PasswordResetQueue>();
+        services.AddSingleton<IPasswordResetQueue>(sp => sp.GetRequiredService<PasswordResetQueue>());
+        services.AddHostedService<PasswordResetWorker>();
 
         // Arquivos (currículos e logotipos)
         services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.SectionName));

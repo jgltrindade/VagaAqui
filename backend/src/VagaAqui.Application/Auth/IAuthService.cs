@@ -7,7 +7,8 @@ public interface IAuthService
 
     /// <summary>
     /// Envia o link de redefinição se o e-mail pertencer a uma conta ativa. Não informa se o e-mail
-    /// existe, para não permitir a enumeração de contas.
+    /// existe, para não permitir a enumeração de contas. Executado pela fila <see cref="IPasswordResetQueue"/>,
+    /// fora da requisição HTTP.
     /// </summary>
     Task RequestPasswordResetAsync(ForgotPasswordRequest request, CancellationToken cancellationToken);
 

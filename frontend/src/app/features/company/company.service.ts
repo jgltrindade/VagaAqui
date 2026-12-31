@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { API_BASE_URL } from '../../core/config/api.config';
+import { API_BASE_URL, COMPANY_LOGO_URL } from '../../core/config/api.config';
 import {
   CompanyDashboard,
   CompanyProfile,
@@ -15,6 +15,7 @@ import { CompanyJobListItem, JobStatus, PagedResult } from '../../core/models/jo
 export class CompanyService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = inject(API_BASE_URL);
+  private readonly companyLogoUrl = inject(COMPANY_LOGO_URL);
 
   getMyProfile(): Observable<CompanyProfile> {
     return this.http.get<CompanyProfile>(`${this.baseUrl}/companies/me`);
@@ -36,8 +37,8 @@ export class CompanyService {
 
   /** URL pública do logotipo; `version` evita a imagem antiga em cache após uma troca. */
   logoUrl(companyId: number, version?: string): string {
-    const query = version ? `?v=${encodeURIComponent(version)}` : '';
-    return `${this.baseUrl}/companies/${companyId}/logo${query}`;
+    const url = this.companyLogoUrl(companyId);
+    return version && !url.startsWith('blob:') ? `${url}?v=${encodeURIComponent(version)}` : url;
   }
 
   getDashboard(): Observable<CompanyDashboard> {

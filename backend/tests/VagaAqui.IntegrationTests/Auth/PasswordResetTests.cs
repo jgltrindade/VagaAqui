@@ -19,7 +19,7 @@ public sealed class PasswordResetTests(VagaAquiApiFactory factory) : Integration
         var client = CreateClient();
         await client.RegisterCandidateAsync(email);
 
-        var forgot = await ForgotAsync(client, email);
+        var forgot = await RequestLinkAsync(client, email);
         Assert.Equal(HttpStatusCode.Accepted, forgot.StatusCode);
 
         var token = Factory.Emails.LastResetTokenFor(email);
@@ -44,7 +44,7 @@ public sealed class PasswordResetTests(VagaAquiApiFactory factory) : Integration
         var email = ApiTestClient.UniqueEmail("hash-token");
         var client = CreateClient();
         var auth = await client.RegisterCandidateAsync(email);
-        await ForgotAsync(client, email);
+        await RequestLinkAsync(client, email);
         var token = Factory.Emails.LastResetTokenFor(email)!;
 
         var stored = await WithDbAsync(db => db.PasswordResetTokens.Where(t => t.UserId == auth.User.Id).Select(t => t.TokenHash).ToListAsync(Ct));
@@ -61,9 +61,9 @@ public sealed class PasswordResetTests(VagaAquiApiFactory factory) : Integration
         var client = CreateClient();
         await client.RegisterCompanyAsync(email);
 
-        await ForgotAsync(client, email);
+        await RequestLinkAsync(client, email);
         var firstToken = Factory.Emails.LastResetTokenFor(email)!;
-        await ForgotAsync(client, email);
+        await RequestLinkAsync(client, email);
         var secondToken = Factory.Emails.LastResetTokenFor(email)!;
 
         Assert.Equal(HttpStatusCode.BadRequest, (await ResetAsync(client, firstToken, NewPassword)).StatusCode);
@@ -76,7 +76,7 @@ public sealed class PasswordResetTests(VagaAquiApiFactory factory) : Integration
         var email = ApiTestClient.UniqueEmail("expirado");
         var client = CreateClient();
         var auth = await client.RegisterCandidateAsync(email);
-        await ForgotAsync(client, email);
+        await RequestLinkAsync(client, email);
         var token = Factory.Emails.LastResetTokenFor(email)!;
 
         await WithDbAsync(async db =>
@@ -94,10 +94,43 @@ public sealed class PasswordResetTests(VagaAquiApiFactory factory) : Integration
     {
         var email = ApiTestClient.UniqueEmail("nao-cadastrado");
 
-        var response = await ForgotAsync(CreateClient(), email);
+        var known = ApiTestClient.UniqueEmail("cadastrado");
+        var client = CreateClient();
+        await client.RegisterCandidateAsync(known);
+
+        var response = await ForgotAsync(client, email);
+        // A fila é processada em ordem: quando o segundo e-mail chega, o primeiro pedido já terminou.
+        var knownResponse = await RequestLinkAsync(client, known);
 
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        Assert.Equal(await knownResponse.Content.ReadAsStringAsync(Ct), await response.Content.ReadAsStringAsync(Ct));
         Assert.Empty(Factory.Emails.SentTo(email));
+    }
+
+    [Fact]
+    public async Task Response_does_not_wait_for_the_email_to_be_sent()
+    {
+        var email = ApiTestClient.UniqueEmail("smtp-lento");
+        var client = CreateClient();
+        await client.RegisterCandidateAsync(email);
+
+        var gate = new TaskCompletionSource();
+        Factory.Emails.Gate = gate.Task;
+        try
+        {
+            // Com o SMTP travado, a resposta chega do mesmo jeito: o tempo não revela que a conta existe.
+            var response = await ForgotAsync(client, email).WaitAsync(TimeSpan.FromSeconds(5), Ct);
+
+            Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+            Assert.Empty(Factory.Emails.SentTo(email));
+        }
+        finally
+        {
+            Factory.Emails.Gate = null;
+            gate.SetResult();
+        }
+
+        await Factory.Emails.WaitForAsync(email, 1, Ct);
     }
 
     [Fact]
@@ -106,13 +139,22 @@ public sealed class PasswordResetTests(VagaAquiApiFactory factory) : Integration
         var email = ApiTestClient.UniqueEmail("politica");
         var client = CreateClient();
         await client.RegisterCandidateAsync(email);
-        await ForgotAsync(client, email);
+        await RequestLinkAsync(client, email);
 
         var response = await ResetAsync(client, Factory.Emails.LastResetTokenFor(email)!, "12345678");
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var problem = await response.ReadAsAsync<ValidationProblemDetails>();
         Assert.Contains("NewPassword", problem.Errors.Keys);
+    }
+
+    /// <summary>Pede o link e espera o e-mail, enviado em segundo plano.</summary>
+    private async Task<HttpResponseMessage> RequestLinkAsync(HttpClient client, string email)
+    {
+        var expected = Factory.Emails.SentTo(email).Count + 1;
+        var response = await ForgotAsync(client, email);
+        await Factory.Emails.WaitForAsync(email, expected, Ct);
+        return response;
     }
 
     private static Task<HttpResponseMessage> ForgotAsync(HttpClient client, string email) =>

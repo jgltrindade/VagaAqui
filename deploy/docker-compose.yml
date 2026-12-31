@@ -40,7 +40,8 @@ services:
       # O Caddy fica na rede interna (faixa fixa abaixo): só ele pode informar o IP real do visitante.
       ReverseProxy__Enabled: "true"
       ReverseProxy__KnownNetworks__0: 172.30.0.0/24
-      Demo__Enabled: ${DEMO_ENABLED:-true}
+      # Desligada por padrão: a demonstração APAGA e recria o banco todo dia. Só liga com DEMO_ENABLED=true no .env.
+      Demo__Enabled: ${DEMO_ENABLED:-false}
       Demo__ResetHour: ${DEMO_RESET_HOUR:-4}
       Email__Smtp__Host: ${SMTP_HOST:-}
       Email__Smtp__Port: ${SMTP_PORT:-587}

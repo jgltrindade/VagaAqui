@@ -12,6 +12,7 @@ import {
 import { MatIconRegistry } from '@angular/material/icon';
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
 import { routes } from './app.routes';
+import { apiInterceptors, apiProviders } from './core/config/api-backend';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 
 registerLocaleData(localePt);
@@ -24,7 +25,8 @@ export const appConfig: ApplicationConfig = {
       withComponentInputBinding(),
       withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' }),
     ),
-    provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([authInterceptor, ...apiInterceptors])),
+    ...apiProviders,
     { provide: LOCALE_ID, useValue: 'pt-BR' },
     { provide: DEFAULT_CURRENCY_CODE, useValue: 'BRL' },
     provideAppInitializer(() => {

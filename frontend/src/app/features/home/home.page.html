@@ -87,7 +87,7 @@
     } @else {
       <ul class="recent">
         @for (job of jobs; track job.id) {
-          <li><va-job-card [job]="job" (select)="openJob($event)" /></li>
+          <li><va-job-card [job]="job" (jobSelect)="openJob($event)" /></li>
         }
       </ul>
     }

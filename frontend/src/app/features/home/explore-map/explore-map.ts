@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, afterNextRender, inject, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import * as L from 'leaflet';
@@ -33,6 +34,7 @@ import { escapeHtml } from '../../../shared/pipes/format.pipes';
 export class ExploreMap implements OnDestroy {
   private readonly api = inject(JobSearchService);
   private readonly router = inject(Router);
+  private readonly location = inject(Location);
   private readonly mapElement = viewChild.required<ElementRef<HTMLDivElement>>('mapElement');
   private readonly boundsChanges = new Subject<MapBounds>();
   private readonly layer = L.layerGroup();
@@ -108,7 +110,7 @@ export class ExploreMap implements OnDestroy {
 
     for (const jobs of byPlace.values()) {
       const items = jobs
-        .map((j) => `<li><a href="/vagas/${j.id}" data-job-id="${j.id}">${escapeHtml(j.title)}</a><span>${escapeHtml(j.companyName)}</span></li>`)
+        .map((j) => `<li><a href="${escapeHtml(this.location.prepareExternalUrl(`/vagas/${j.id}`))}" data-job-id="${j.id}">${escapeHtml(j.title)}</a><span>${escapeHtml(j.companyName)}</span></li>`)
         .join('');
       L.marker([jobs[0].latitude, jobs[0].longitude], { icon: pinIcon('primary', jobs.length > 1 ? String(jobs.length) : undefined) })
         .bindPopup(`<div class="va-popup"><ul>${items}</ul></div>`, { maxWidth: 260 })

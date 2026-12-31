@@ -11,10 +11,28 @@ public sealed partial class FakeEmailSender : IEmailSender
 
     public IReadOnlyCollection<EmailMessage> Messages => _messages;
 
-    public Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default)
+    /// <summary>Se definido, o envio só termina quando esta tarefa terminar (simula um SMTP lento).</summary>
+    public Task? Gate { get; set; }
+
+    public async Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default)
     {
+        if (Gate is { } gate)
+        {
+            await gate.WaitAsync(cancellationToken);
+        }
+
         _messages.Enqueue(message);
-        return Task.CompletedTask;
+    }
+
+    /// <summary>Espera o e-mail de número <paramref name="count"/> ao destinatário (o envio ocorre em segundo plano).</summary>
+    public async Task WaitForAsync(string email, int count, CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(10));
+        while (SentTo(email).Count < count)
+        {
+            await Task.Delay(20, timeout.Token);
+        }
     }
 
     public IReadOnlyList<EmailMessage> SentTo(string email) =>

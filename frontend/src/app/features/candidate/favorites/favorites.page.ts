@@ -44,7 +44,7 @@ import { loadResource } from '../../../shared/components/load-state/load-state';
             @if (!f.isAvailable) {
               <span class="badge">Não recebe mais candidaturas</span>
             }
-            <va-job-card [job]="f.job" (select)="open($event)" />
+            <va-job-card [job]="f.job" (jobSelect)="open($event)" />
             <button mat-button type="button" class="remove" (click)="remove(f)"><mat-icon>heart_broken</mat-icon> Remover</button>
           </li>
         }

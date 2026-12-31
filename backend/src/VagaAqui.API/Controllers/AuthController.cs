@@ -10,7 +10,7 @@ namespace VagaAqui.API.Controllers;
 [Route("api/auth")]
 [AllowAnonymous]
 [Produces("application/json")]
-public sealed class AuthController(IAuthService authService) : ControllerBase
+public sealed class AuthController(IAuthService authService, IPasswordResetQueue passwordResetQueue) : ControllerBase
 {
     /// <summary>Cria uma conta de candidato ou de empresa e já retorna o token de acesso.</summary>
     /// <response code="201">Conta criada.</response>
@@ -38,14 +38,17 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
         authService.LoginAsync(request, cancellationToken);
 
     /// <summary>Envia um link de redefinição de senha, se o e-mail pertencer a uma conta.</summary>
-    /// <remarks>A resposta é sempre a mesma, exista ou não a conta, para não expor e-mails cadastrados.</remarks>
+    /// <remarks>
+    /// A resposta é sempre a mesma, exista ou não a conta, para não expor e-mails cadastrados. A consulta e o
+    /// envio acontecem em segundo plano, para que o tempo de resposta também não revele nada.
+    /// </remarks>
     /// <response code="202">Solicitação recebida.</response>
     [HttpPost("forgot-password")]
     [EnableRateLimiting(RateLimitPolicies.PasswordReset)]
     [ProducesResponseType<MessageResponse>(StatusCodes.Status202Accepted)]
-    public async Task<IActionResult> ForgotPassword(ForgotPasswordRequest request, CancellationToken cancellationToken)
+    public IActionResult ForgotPassword(ForgotPasswordRequest request)
     {
-        await authService.RequestPasswordResetAsync(request, cancellationToken);
+        passwordResetQueue.TryEnqueue(request);
         return Accepted(new MessageResponse(
             "Se o e-mail estiver cadastrado, você receberá em instantes um link para redefinir a senha."));
     }

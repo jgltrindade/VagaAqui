@@ -1,0 +1,82 @@
+name: Demonstração (GitHub Pages)
+
+# Publica o site em https://jgltrindade.github.io/VagaAqui/ com a API simulada no navegador
+# (frontend/src/app/demo). Em pull requests, só constrói e testa.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build e testes no navegador (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Build da demonstração
+        run: npm run build:demo
+
+      - name: Instalar o Chromium
+        run: npx playwright install --with-deps --only-shell chromium
+
+      - name: Testes no navegador
+        run: npm run test:e2e
+
+      - name: Relatório do Playwright
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: frontend/playwright-report
+          retention-days: 7
+
+      # O Pages devolve o 404.html em caminhos sem arquivo: com uma cópia do index.html, o Angular
+      # assume a rota e os links diretos (/mapa, /vagas/12) funcionam.
+      - name: Rotas do Angular
+        run: cp dist/demo/browser/index.html dist/demo/browser/404.html
+
+      - name: Empacotar o site
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: frontend/dist/demo/browser
+
+  deploy:
+    name: Publicar
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publicar no GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

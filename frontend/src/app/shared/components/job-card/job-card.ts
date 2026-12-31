@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
@@ -15,14 +16,16 @@ import { DistancePipe, RelativeDatePipe, SalaryPipe } from '../../pipes/format.p
     '[attr.data-job-id]': 'job().id',
   },
   template: `
-    <article class="card" (click)="select.emit(job().id)" (keydown.enter)="select.emit(job().id)">
+    <!-- O clique no card é um atalho do mouse; pelo teclado, o acesso é o link do título (o Enter dele chega até aqui). -->
+    <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -->
+    <article class="card" (click)="jobSelect.emit(job().id)" (keydown.enter)="jobSelect.emit(job().id)">
       <div class="card__top">
         <div class="card__icon" aria-hidden="true"><mat-icon>{{ job().categoryIcon }}</mat-icon></div>
         <div class="card__heading">
           <h3>
             @if (linkMode() === 'panel') {
               <!-- href simples: o RouterLink navegaria mesmo com preventDefault. -->
-              <a [href]="'/vagas/' + job().id" (click)="onTitleClick($event)">{{ job().title }}</a>
+              <a [href]="jobUrl()" (click)="onTitleClick($event)">{{ job().title }}</a>
             } @else {
               <a [routerLink]="['/vagas', job().id]" (click)="$event.stopPropagation()">{{ job().title }}</a>
             }
@@ -82,19 +85,23 @@ export class JobCard {
   readonly job = input.required<JobSummary>();
   readonly selected = input(false);
   /**
-   * `navigate`: o título leva à página da vaga. `panel`: o título emite `open` (a busca por mapa abre o
+   * `navigate`: o título leva à página da vaga. `panel`: o título emite `jobOpen` (a busca por mapa abre o
    * painel lateral). Ctrl/Cmd/Shift + clique e o botão do meio continuam abrindo a página em nova aba.
    */
   readonly linkMode = input<'navigate' | 'panel'>('navigate');
-  readonly select = output<number>();
-  readonly open = output<number>();
+  readonly jobSelect = output<number>();
+  readonly jobOpen = output<number>();
+
+  private readonly location = inject(Location);
+  /** Com o caminho-base do site (ex.: /VagaAqui/ no GitHub Pages), para abrir em nova aba. */
+  protected readonly jobUrl = computed(() => this.location.prepareExternalUrl(`/vagas/${this.job().id}`));
 
   protected onTitleClick(event: MouseEvent): void {
     event.stopPropagation();
     const plainClick = event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
     if (plainClick) {
       event.preventDefault();
-      this.open.emit(this.job().id);
+      this.jobOpen.emit(this.job().id);
     }
   }
 

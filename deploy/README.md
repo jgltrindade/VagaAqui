@@ -4,7 +4,7 @@ Este guia publica o VagaAqui num único servidor gratuito do **Always Free da Or
 **Docker Compose**: MySQL, API e Caddy (que serve o site Angular, encaminha `/api` para a API e obtém o
 certificado HTTPS do Let's Encrypt automaticamente).
 
-No **modo demonstração** (`DEMO_ENABLED=true`, o padrão):
+No **modo demonstração** (`DEMO_ENABLED=true`, já definido no `.env.example`; sem a variável, ele fica desligado):
 
 - a API cria os dados de exemplo ao iniciar (15 empresas, 51 vagas na Grande Florianópolis, 3 candidatos);
 - a tela de login mostra **"Candidata de exemplo"** e **"Empresa de exemplo"** para entrar em um clique;
@@ -98,7 +98,7 @@ No `.env`:
 | `DOMAIN` | O domínio do passo 2, sem `https://` |
 | `MYSQL_ROOT_PASSWORD`, `MYSQL_PASSWORD`, `JWT_SIGNING_KEY` | Valores diferentes gerados com `openssl rand -hex 32` |
 | `NOMINATIM_CONTACT` | Um contato para a [política de uso do Nominatim](https://operations.osmfoundation.org/policies/nominatim/): e-mail ou a URL do repositório |
-| `DEMO_ENABLED` / `DEMO_RESET_HOUR` | `true` e a hora de Brasília da restauração diária |
+| `DEMO_ENABLED` / `DEMO_RESET_HOUR` | `true` e a hora de Brasília da restauração diária. **Com dados reais, use `false`:** no modo demonstração o banco é apagado todo dia |
 
 Suba tudo (o primeiro build leva alguns minutos em ARM):
 

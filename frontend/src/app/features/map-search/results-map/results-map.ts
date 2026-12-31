@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -5,6 +6,7 @@ import {
   OnDestroy,
   afterNextRender,
   effect,
+  inject,
   input,
   output,
   untracked,
@@ -54,6 +56,8 @@ export class ResultsMap implements OnDestroy {
   /** Link de uma vaga clicado no popup (abre o painel de detalhes). */
   readonly jobOpen = output<number>();
 
+  /** Inclui o caminho-base do site nos links (ex.: /VagaAqui/ no GitHub Pages). */
+  private readonly location = inject(Location);
   private readonly mapElement = viewChild.required<ElementRef<HTMLDivElement>>('mapElement');
   private map?: L.Map;
   private referenceMarker?: L.Marker;
@@ -167,7 +171,7 @@ export class ResultsMap implements OnDestroy {
         title: count > 1 ? `${count} vagas neste local` : group.jobs[0].title,
         riseOnHover: true,
       })
-        .bindPopup(popupHtml(group), {
+        .bindPopup(popupHtml(group, (id) => this.location.prepareExternalUrl(`/vagas/${id}`)), {
           className: 'va-place-popup',
           minWidth: 288,
           maxWidth: 288,
@@ -249,8 +253,9 @@ export class ResultsMap implements OnDestroy {
 /**
  * Cartão do local: estabelecimento (empresa, bairro e distância) no topo e uma linha por vaga,
  * com categoria, salário e contrato. Cada linha é um link: clique simples abre o painel da vaga.
+ * `jobUrl` monta o endereço da vaga (usado ao abrir em nova aba).
  */
-export function popupHtml(group: LocationGroup): string {
+export function popupHtml(group: LocationGroup, jobUrl = (id: number) => `/vagas/${id}`): string {
   const first = group.jobs[0];
   const count = group.jobs.length;
   const badge = count > 1 ? ` <span class="va-place__count">${count} vagas</span>` : '';
@@ -258,7 +263,7 @@ export function popupHtml(group: LocationGroup): string {
   const rows = group.jobs
     .map(
       (job) =>
-        `<li><a class="va-place__job" href="/vagas/${job.id}" data-job-id="${job.id}">` +
+        `<li><a class="va-place__job" href="${escapeHtml(jobUrl(job.id))}" data-job-id="${job.id}">` +
         `<span class="va-place__icon material-symbols-outlined" aria-hidden="true">${escapeHtml(job.categoryIcon)}</span>` +
         `<span class="va-place__body"><span class="va-place__title">${escapeHtml(job.title)}</span>` +
         `<span class="va-place__tags"><span class="va-place__salary">${escapeHtml(formatSalary(job.salaryMin, job.salaryMax))}</span>` +

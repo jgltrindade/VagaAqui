@@ -83,7 +83,7 @@ import { AuthShell } from '../auth-shell/auth-shell';
         </mat-form-field>
 
         @if (!demo.enabled()) {
-          <!-- Na demonstração não há envio de e-mail: as contas de exemplo são restauradas todo dia. -->
+          <!-- Na demonstração não há envio de e-mail: use as contas de exemplo. -->
           <div class="auth-form__row">
             <a routerLink="/esqueci-senha">Esqueci minha senha</a>
           </div>
