@@ -123,6 +123,10 @@ jobs:
     defaults:
       run:
         working-directory: deploy
+    env:
+      # A porta 443 às vezes já está ocupada na máquina do GitHub, o que impedia o Caddy de subir.
+      HTTP_PORT: 18080
+      HTTPS_PORT: 18443
 
     steps:
       - uses: actions/checkout@v5
@@ -141,7 +145,7 @@ jobs:
       - name: Testes de fumaça pelo Caddy (HTTPS)
         run: |
           set -euo pipefail
-          url=https://localhost
+          url=https://localhost:$HTTPS_PORT
           for i in $(seq 1 60); do
             if curl -ksf "$url/api/health" > /dev/null; then break; fi
             sleep 3
